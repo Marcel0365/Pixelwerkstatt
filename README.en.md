@@ -25,7 +25,7 @@ The app is ad hoc signed and has not been notarized by Apple. macOS may block th
 
 ## Building from source
 
-To build the app yourself, install Xcode 26 or later with the macOS 26 SDK. Open Terminal in the project folder and run these commands.
+We recommend Xcode 27 for local builds. The Swift compiler in Xcode 26.6 crashed while compiling the interface. Open Terminal in the project folder and run these commands.
 
 ```bash
 ./build.sh

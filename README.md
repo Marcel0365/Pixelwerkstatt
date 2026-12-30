@@ -25,7 +25,7 @@ Die App ist lokal signiert und wurde von Apple nicht notarisiert. macOS kann den
 
 ## Aus dem Quellcode bauen
 
-Für den eigenen Build benötigst du Xcode 26 oder neuer mit dem macOS-26-SDK. Öffne das Terminal im Projektordner und führe die folgenden Befehle aus.
+Für den eigenen Build empfehlen wir Xcode 27. Mit Xcode 26.6 ist der Swift-Compiler beim Kompilieren der Oberfläche abgestürzt. Öffne das Terminal im Projektordner und führe die folgenden Befehle aus.
 
 ```bash
 ./build.sh
