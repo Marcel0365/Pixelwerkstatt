@@ -157,9 +157,12 @@ function palette(d) {
     T: 'hatColor',
     E: 'gearColor',
   })) {
-    let c = colors[d[key]] || colors[s === 'T' ? d.clothing : 'silver'] || colors.silver;
+    const sampled = d.portrait && /^#[0-9a-f]{6}$/i.test(d[key]);
+    let c = sampled
+      ? d[key]
+      : colors[d[key]] || colors[s === 'T' ? d.clothing : 'silver'] || colors.silver;
     const a = (d.seed >>> ('SCAHTE'.indexOf(s) * 4)) % 16;
-    c = mix(c, a > 7 ? '#fff8bd' : '#1c1748', Math.abs(a - 7) * 0.016);
+    if (!sampled) c = mix(c, a > 7 ? '#fff8bd' : '#1c1748', Math.abs(a - 7) * 0.016);
     p[s] = c;
     p[s.toLowerCase()] = mix(c, p.K, 0.37);
     p[String({ S: 1, C: 2, A: 3, H: 4, T: 5, E: 6 }[s])] = mix(c, '#fffbd4', 0.43);
@@ -284,6 +287,88 @@ function foxHead(q, y, back, profile, diag, blink, shape, box) {
       box(base + x, y + 1, 2, 1, 'K');
       box(base + x, y + 2, 2, 1, 'W');
     }
+}
+
+// A photo contributes a palette and a few sprite options, never image pixels or landmarks.
+function portraitHead(d, q, y, back, profile, diag, blink, shape, box, blob) {
+  const { beard, glasses, closeEyes } = d.portrait;
+  const bald = d.hair === 'bald';
+  const long = d.hair === 'long';
+  const side = profile || diag;
+  const center = q + (profile ? 5 : diag ? 2 : 0);
+  const left = q - 8;
+  if (long || d.hair === 'bob') {
+    if (back) blob(left - 1, y - 6, 19, long ? 18 : 15, 'H');
+    else {
+      blob(left - 1, y - 5, profile ? 7 : 5, long ? 17 : 14, 'H');
+      if (!side) blob(q + 5, y - 5, 5, long ? 17 : 14, 'H');
+    }
+  }
+  blob(left, y - 6, 17, 14, 'S');
+  box(q - 4, y - 5, 8, 1, '1');
+  box(q - 4, y + 6, 9, 1, 's');
+  if (!bald) {
+    const spikes = d.hair === 'spiky';
+    shape(left - 1, y - 9, [
+      spikes ? '...K...KK....K.....' : '......KKKKKKK......',
+      spikes ? '..KHK.KHHK.KKHK....' : '....KKHHHHHHHKK....',
+      spikes ? '.KKHHK444HKHHHHKKK.' : '..KKHH44444HHHHKK..',
+      '.KHHH44HHHHHHHHHHK.',
+      '.KHHHHHHHHHHHHHHhK.',
+      'KHHHHHHHHHHHHHHHhhK',
+      'KHHHHHHHhHHHHHHhhhK',
+      'KHHHhhHhhHHhhhhh.hK',
+    ]);
+    if (back) {
+      box(left + 1, y - 4, 15, 9, 'H');
+      box(left + 2, y + 5, 13, 1, 'H');
+      box(left + 4, y + 6, 9, 1, 'H');
+      box(q - 5, y + 4, 10, 2, 'h');
+      box(q - 3, y + 6, 7, 1, 'h');
+      if (long) {
+        box(q - 5, y + 6, 10, 4, 'H');
+        box(q - 5, y + 1, 1, 8, 'h');
+        box(q + 4, y + 4, 1, 6, 'h');
+      }
+      if (diag) shape(q + 5, y, ['.KK.', 'KSSK', 'KsSK', '.KK.']);
+    } else {
+      const fringe = profile ? 6 : diag ? 4 : 2;
+      box(left, y - 3, fringe, 5, 'H');
+      box(left + 1, y - 2, fringe, 3, 'h');
+      if (!side) box(q + 6, y - 3, 2, 5, 'h');
+      if (long || d.hair === 'bob') {
+        box(left, y + 1, 2, long ? 9 : 5, 'h');
+        if (!side) box(q + 6, y + 1, 2, long ? 9 : 5, 'h');
+      }
+      shape(center - 3, y - 3, ['HHHH..', 'hHHh..', '.h....']);
+    }
+  }
+  if (back) return;
+  if (profile) shape(q + 7, y + 2, ['SK.', 'SSK', 'sKK']);
+  if (beard) {
+    const start = q + (profile ? -1 : diag ? -4 : -6);
+    const end = q + (side ? 7 : 6);
+    box(start, y + 4, end - start + 1, 2, 'H');
+    box(start + 1, y + 6, end - start - 1, 1, 'h');
+    box(start + 3, y + 7, end - start - 5, 1, 'K');
+    box(start, y + 3, 2, 1, 'H');
+    if (!side) box(end - 1, y + 3, 2, 1, 'H');
+    box(center - 1, y + 4, profile ? 2 : 3, 1, 's');
+  }
+  box(center - 1, y + 5, profile ? 2 : 3, 1, beard ? 'K' : 's');
+  if (profile) shape(q - 2, y + 1, ['KKK', 'KSK', 'KsK', '.K.']);
+  const distance = closeEyes ? 3 : 4;
+  const eyes = profile ? [center - 1] : [center - distance, center + (diag ? 3 : distance)];
+  for (const x of eyes) {
+    box(x - 1, y - 1, 3, 1, bald ? 's' : 'h');
+    if (blink) box(x - 1, y + 2, 3, 1, 'K');
+    else shape(x - 1, y + 1, ['IK', 'KK', 'KK']);
+    if (glasses) shape(x - 3, y, ['KKKKKK', 'K....K', 'K....K', 'K....K', '.KKKK.']);
+  }
+  if (glasses) {
+    if (profile) box(q, y + 1, 3, 1, 'K');
+    else box(eyes[0] + 2, y + 1, eyes[1] - eyes[0] - 4, 1, 'K');
+  }
 }
 
 function pose(d, dir, f, idle = false) {
@@ -516,6 +601,10 @@ function pose(d, dir, f, idle = false) {
       line(elbow, y + 11, hand, h, c, w);
     }
     if (n === 1) toolPosition = [hand, h];
+    if (d.portrait && !metal) {
+      shape(hand - 2, h - 1, ['.KKK.', 'KSSSK', 'KsssK', '.KKK.']);
+      return;
+    }
     shape(hand - 2, h - 1, ['.KKK.', metal ? 'KIIIK' : 'KLLLK', metal ? 'KZZZK' : 'KLBBK', '.KKK.']);
   }
   function baggage() {
@@ -603,7 +692,7 @@ function pose(d, dir, f, idle = false) {
   }
   const wide = d.seed % 3 === 1 ? 1 : 0,
     w = 17 + 2 * wide;
-  if (human && ['long', 'braids', 'ponytail'].includes(d.hair)) {
+  if (human && !d.portrait && ['long', 'braids', 'ponytail'].includes(d.hair)) {
     for (const i of [-1, 1]) blob(q + i * 7 - 2, y + 1, 5, 11, 'H');
   }
   if (['elf', 'orc'].includes(sp))
@@ -615,6 +704,8 @@ function pose(d, dir, f, idle = false) {
   const faceX = q + (profile ? 5 : diag ? 2 : 0);
   if (sp === 'fox') {
     foxHead(q, y, back, profile, diag, blink, shape, box);
+  } else if (sp === 'human' && d.portrait) {
+    portraitHead(d, q, y, back, profile, diag, blink, shape, box, blob);
   } else {
     if ((animal && sp !== 'bird') || sp === 'demon') {
       for (let n of [-1, 1]) {

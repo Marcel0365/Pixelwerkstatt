@@ -86,3 +86,33 @@ for (const east of [5, 6, 7]) {
   });
 }
 console.log('OK · ' + options.species.length + ' Figuren · 128 Bilder pro Figur');
+
+const selfie = {
+  ...fox,
+  species: 'human',
+  skin: '#dfb987',
+  hairColor: '#462d22',
+  clothing: '#3576ce',
+  portrait: { beard: false, glasses: false, closeEyes: true },
+};
+const sampled = palette(selfie);
+assert.equal(sampled.S, selfie.skin);
+assert.equal(sampled.H, selfie.hairColor);
+assert.equal(sampled.C, selfie.clothing);
+const front = (d) => build(d)[1][0][0].join('');
+for (const option of ['beard', 'glasses', 'closeEyes']) {
+  const portrait = { ...selfie.portrait, [option]: !selfie.portrait[option] };
+  assert.notEqual(front(selfie), front({ ...selfie, portrait }), option);
+}
+for (const hair of ['short', 'long', 'spiky', 'bob', 'bald']) {
+  const [walk, idle] = build({ ...selfie, hair });
+  for (const row of walk) assert.equal(new Set(row.map((f) => f.join(''))).size, 8);
+  for (const pose of [...walk, ...idle].flat()) {
+    assert.equal(pose.length, 32);
+    for (const line of pose) {
+      assert.equal(line.length, 32);
+      for (const token of line) assert(token === '.' || sampled[token]);
+    }
+  }
+}
+console.log('OK · Photo sprite palette, accessories, hair and movement');
