@@ -32,6 +32,7 @@ struct Point: Equatable { var x, y: Int }
   var prompt = Studio.sample
   var message: String?
   var busy = false
+  var importingPhoto = false
   var mode = 0
   var direction = Direction.southeast
   var frame = 0
@@ -119,7 +120,7 @@ struct Point: Equatable { var x, y: Int }
   func generate() async {
     showingLaunch = false
     let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let engine, !busy, !text.isEmpty, text.count <= 500 else { return }
+    guard let engine, !busy, !importingPhoto, !text.isEmpty, text.count <= 500 else { return }
     busy = true
     defer { busy = false }
     do {
@@ -130,14 +131,7 @@ struct Point: Equatable { var x, y: Int }
       where gallery.contains(where: { $0.prompt == text && $0.pal["C"] == a.pal["C"] }) {
         a = try engine.figure(prompt: text, spec: spec, seed: (seed + i * 16) & 0xffff_ffff)
       }
-      let portrait = try engine.portrait(a)
-      gallery = Array(([a] + gallery).prefix(12))
-      portraits = Array(([portrait] + portraits).prefix(12))
-      mode = 0
-      direction = .southeast
-      playing = !reduceMotion
-      select(0)
-      persist()
+      try add(a)
     } catch {
       message =
         localized(
@@ -145,6 +139,31 @@ struct Point: Equatable { var x, y: Int }
         )
     }
   }
+  func photoDraft(_ photo: PhotoReference, outfit: String = "") async throws -> Figure {
+    guard let engine else { throw StudioError.engine }
+    if outfit.isEmpty { return try engine.photoFigure(photo) }
+    let spec = try await design(
+      localized("Mensch mit folgender Kleidung und Ausrüstung. ") + outfit)
+    try Task.checkCancellation()
+    let clothes = try engine.figure(
+      prompt: outfit, spec: spec, seed: Int.random(in: 0...Int(UInt32.max)))
+    return try engine.photoFigure(photo, outfit: clothes)
+  }
+
+  func preview(_ draft: Figure) -> CGImage? { try? engine?.portrait(draft) }
+
+  func add(_ a: Figure) throws {
+    guard let engine else { throw StudioError.engine }
+    let portrait = try engine.portrait(a)
+    gallery = Array(([a] + gallery).prefix(12))
+    portraits = Array(([portrait] + portraits).prefix(12))
+    mode = 0
+    direction = .southeast
+    playing = !reduceMotion
+    select(0)
+    persist()
+  }
+
   private func rows(_ m: Int, _ d: Int, _ i: Int) -> [String] {
     gallery[selection].changes["\(m)-\(d)-\(i)"] ?? poses[m][d][i]
   }

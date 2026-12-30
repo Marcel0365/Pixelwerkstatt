@@ -27,7 +27,20 @@ struct PhotoReference: Identifiable, Sendable {
   @concurrent static func read(_ url: URL) async throws -> PhotoReference {
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-    guard url.isFileURL, let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+    guard url.isFileURL, let source = CGImageSourceCreateWithURL(url as CFURL, nil)
+    else { throw PhotoError.unreadable }
+    return try analyze(source)
+  }
+
+  @concurrent static func read(_ data: Data) async throws -> PhotoReference {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+      throw PhotoError.unreadable
+    }
+    return try analyze(source)
+  }
+
+  private static func analyze(_ source: CGImageSource) throws -> PhotoReference {
+    guard
       let image = CGImageSourceCreateThumbnailAtIndex(
         source, 0,
         [

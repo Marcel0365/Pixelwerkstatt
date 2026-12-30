@@ -3,7 +3,7 @@ import ImageIO
 
 // Run in a temporary bundle so CI exercises the resources shipped with the app.
 @main struct Smoke {
-  @MainActor static func main() throws {
+  @MainActor static func main() async throws {
     let language = CommandLine.arguments.last
     let english = language == "en"
     precondition(language == "de" || english)
@@ -47,6 +47,26 @@ import ImageIO
     precondition(restored.figure?.changes.count == 1)
     studio.undo()
     precondition(studio.figure?.changes.isEmpty == true)
+    let draft = try await studio.photoDraft(photo)
+    precondition(draft.d.name == (english ? "My Avatar" : "Mein Avatar"))
+    precondition(draft.d.species == "human" && draft.pal["C"] == photo.shirt)
+    precondition(draft.pal["H"] == photo.hair && draft.pal["S"] == photo.skin)
+    precondition(studio.gallery.count == 1 && studio.preview(draft) != nil)
+    try studio.add(draft)
+    let reloaded = Studio(history: history)
+    precondition(reloaded.gallery.count == 2 && reloaded.figure?.d.portrait != nil)
+    precondition(reloaded.gallery[1].d.portrait == nil)
+    let png = try reloaded.png(.both)
+    let original = try studio.png(.both)
+    precondition(png == original)
+    let historyBytes = try Data(contentsOf: history)
+    precondition(!String(decoding: historyBytes, as: UTF8.self).contains(photo.id.uuidString))
+    let renderer = try Renderer()
+    let armor = try renderer.figure(prompt: "Blue armor", spec: "{}", seed: 12)
+    let styled = try renderer.photoFigure(photo, outfit: armor)
+    precondition(styled.d.outfit == "armor" && styled.d.clothing == "blue")
+    precondition(styled.pal["S"] == photo.skin && styled.pal["H"] == photo.hair)
+    print("OK · Photo preview · Outfit · Saved sprite")
     print("OK · \(english ? "English" : "Deutsch") · 128 frames · PNG · History · Undo")
   }
 }

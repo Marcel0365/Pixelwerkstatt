@@ -6,11 +6,15 @@ import UniformTypeIdentifiers
 
 // Keep the on-disk keys of the original web editor. Each edit overrides a single pose.
 struct Figure: Codable {
+  struct Portrait: Codable {
+    var beard, glasses, closeEyes: Bool
+  }
   struct Specification: Codable {
     var name, species, skin, outfit, clothing, accessory, accent: String
     var hat, gear, hair, hairColor: String
     var seed: Int
     var hatColor, gearColor: String?
+    var portrait: Portrait?
   }
   var d: Specification
   var prompt: String
@@ -66,6 +70,7 @@ final class Renderer {
             const d = spec ? parse(prompt, JSON.parse(spec), seed) : fox;
             return JSON.stringify({d, prompt, pal:palette(d), changes:{}, speed:[10,5]});
           }
+          function photoPalette(spec) {return JSON.stringify(palette(JSON.parse(spec)))}
           function allFrames(spec) {return JSON.stringify(build(JSON.parse(spec)))}
           function portrait(spec) {return JSON.stringify(pose(JSON.parse(spec),0,0,true))}
         """)
@@ -81,6 +86,26 @@ final class Renderer {
 
   func figure(prompt: String, spec: String = "", seed: Int = 12) throws -> Figure {
     try read("makeFigure", [prompt, spec, seed])
+  }
+
+  func photoFigure(_ photo: PhotoReference, outfit: Figure? = nil) throws -> Figure {
+    var d =
+      outfit?.d
+      ?? Figure.Specification(
+        name: localized("Mein Avatar"), species: "human", skin: photo.skin, outfit: "jacket",
+        clothing: photo.shirt, accessory: "none", accent: "teal", hat: "none", gear: "none",
+        hair: photo.haircut, hairColor: photo.hair, seed: 12)
+    d.species = "human"
+    d.skin = photo.skin
+    d.hairColor = photo.hair
+    d.hair = photo.haircut
+    d.portrait = Figure.Portrait(
+      beard: photo.beard, glasses: d.hat == "goggles", closeEyes: photo.closeEyes)
+    if d.hat == "goggles" { d.hat = "none" }
+    let json = String(decoding: try JSONEncoder().encode(d), as: UTF8.self)
+    return Figure(
+      d: d, prompt: outfit?.prompt ?? localized("Figur aus Foto"),
+      pal: try read("photoPalette", [json]))
   }
 
   func poses(_ figure: Figure) throws -> Poses {

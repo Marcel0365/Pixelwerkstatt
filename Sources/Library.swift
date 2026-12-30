@@ -35,7 +35,7 @@ struct Library: View {
             .help("Beispiel auswählen").accessibilityLabel("Beispiel auswählen")
         }
         TextField("Deine Figur beschreiben …", text: $studio.prompt, axis: .vertical)
-          .focused(focus, equals: .prompt).lineLimit(4...5).textFieldStyle(.plain)
+          .focused(focus, equals: .prompt).lineLimit(3...4).textFieldStyle(.plain)
           .padding(12).background(.background.opacity(0.62), in: .rect(cornerRadius: 14))
           .overlay {
             RoundedRectangle(cornerRadius: 14).stroke(
@@ -62,11 +62,14 @@ struct Library: View {
         .keyboardShortcut(.return, modifiers: .command)
         .buttonStyle(.borderedProminent).controlSize(.large)
         .disabled(
-          !studio.available || studio.busy
+          !studio.available || studio.busy || studio.importingPhoto
             || studio.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        PhotoImport(studio: studio)
         if !studio.available {
-          Text("Aktiviere Apple Intelligence in den Systemeinstellungen, um Figuren zu erstellen.")
-            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          Text(
+            "Aktiviere Apple Intelligence für Textbeschreibungen. Fotos funktionieren auch ohne."
+          )
+          .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
       }.padding(.horizontal, 18).padding(.vertical, 16)
       Divider().padding(.horizontal, 18)
