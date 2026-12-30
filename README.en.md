@@ -8,7 +8,7 @@ Create animated game characters on your Mac. Describe a character in English or 
 
 ## Getting started
 
-You need an Apple silicon Mac with macOS 26 or later and Xcode 26 or later with the macOS 26 SDK. To generate characters, enable Apple Intelligence in System Settings and wait for the on-device model to become available.
+You need an Apple silicon Mac with macOS 26 or later and Xcode 26 or later with the macOS 26 SDK. To use text prompts, enable Apple Intelligence in System Settings and wait for the on-device model to become available.
 
 Open Terminal in the project folder and run these commands.
 
@@ -17,7 +17,7 @@ Open Terminal in the project folder and run these commands.
 open build/Pixelwerkstatt.app
 ```
 
-The script compiles the SwiftUI app, copies the renderer and backgrounds, and signs the app locally. It downloads no dependencies. You can use it without an API key. To try editing and exporting the example character in a browser, open `Sources/index.html`. AI generation and saved history are available in the Mac app.
+The script compiles the SwiftUI app, copies the renderer and backgrounds, and signs the app locally. It downloads no dependencies. You can use it without an API key. To try editing and exporting the example character in a browser, open `Sources/index.html`. Photo import, AI generation and saved history are available in the Mac app.
 
 ## Choosing a language
 
@@ -33,6 +33,15 @@ The browser demo starts in your browser’s language. You can switch between Eng
 2. Choose **Run** or **Idle**. Click the current direction beside the playback controls to see all eight views. With the preview focused, use the arrow keys or WASD. Hold two keys for diagonals.
 3. Select a pose in the frame strip and click the pencil in the toolbar. Drawing changes just that frame. Palette changes apply to the whole character.
 4. Open the export menu in the upper right and choose a PNG format.
+
+## From photo to character
+
+1. Choose **From Photo…** in the Mac app or click the clipboard icon beside it to paste an image. Use a well-lit, front-facing portrait with one face and visible shoulders. Crop group photos to one person first.
+2. Compare the preview to the original and adjust the hairstyle, beard and glasses. Apple Vision locates the face. The app estimates skin, hair and shirt colors from areas around the eyes and below the face. Lighting, background and framing affect the result. You can adjust the palette later.
+3. With Apple Intelligence, you can optionally describe an outfit such as “Blue armor and a golden shield”. Click **Update Preview**. Clear the field and update again to restore the original outfit.
+4. Click **Add Character** to bring your character into the editor with all eight directions and both animations.
+
+The result is a stylized 32 × 32 human avatar. The initial character uses local image analysis and works without Apple Intelligence. Only the optional outfit description goes to the on-device language model. The app keeps the photo, file path and detected facial landmarks out of history. Once you add the character, it saves the sprite design, including colors and selected features, along with the description.
 
 ## Eight directions
 

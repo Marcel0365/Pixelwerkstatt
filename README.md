@@ -8,7 +8,7 @@ Eine lokale Mac-App für animierte Spielfiguren. Beschreibe eine Figur auf Deuts
 
 ## Start
 
-Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 oder neuer mit dem macOS-26-SDK. Aktiviere für die Generierung Apple Intelligence in den Systemeinstellungen und warte, bis das lokale Modell bereit ist.
+Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 oder neuer mit dem macOS-26-SDK. Aktiviere für Textwünsche Apple Intelligence in den Systemeinstellungen und warte, bis das lokale Modell bereit ist.
 
 Öffne das Terminal im Projektordner und führe die folgenden Befehle aus.
 
@@ -17,7 +17,7 @@ Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 oder n
 open build/Pixelwerkstatt.app
 ```
 
-Das Skript kompiliert die SwiftUI-App, kopiert den Pixelrenderer und die Hintergründe und signiert die App lokal. Es lädt keine Pakete herunter. Du brauchst keinen API-Schlüssel. Wenn du nur `Sources/index.html` im Browser öffnest, kannst du die Beispielfigur bearbeiten und exportieren. Die KI und der gespeicherte Verlauf stehen in der Mac-App zur Verfügung.
+Das Skript kompiliert die SwiftUI-App, kopiert den Pixelrenderer und die Hintergründe und signiert die App lokal. Es lädt keine Pakete herunter. Du brauchst keinen API-Schlüssel. Wenn du nur `Sources/index.html` im Browser öffnest, kannst du die Beispielfigur bearbeiten und exportieren. Der Fotoimport, die KI und der gespeicherte Verlauf stehen in der Mac-App zur Verfügung.
 
 ## Sprache wählen
 
@@ -33,6 +33,15 @@ Die Browser-Demo übernimmt die Browsersprache. Oben kannst du während der Bear
 2. Wähle **Laufen** oder **Stehen**. Klicke neben der Wiedergabe auf die aktuelle Richtung, um alle acht Ansichten zu sehen. Mit Fokus auf der Vorschau kannst du auch die Pfeiltasten oder WASD verwenden. Halte zwei Tasten für Diagonalen.
 3. Klicke in der Bildleiste auf eine Pose und wähle das Stiftsymbol in der Werkzeugleiste. Der Stift verändert einzelne Pixel des ausgewählten Bildes. Änderungen an der Farbpalette gelten für die gesamte Figur.
 4. Öffne oben rechts das Exportmenü und wähle das gewünschte PNG-Format.
+
+## Vom Foto zur Spielfigur
+
+1. Wähle in der Mac-App **Aus Foto …** oder klicke daneben auf das Zwischenablage-Symbol, um ein kopiertes Bild einzufügen. Am besten eignet sich ein helles Porträt mit einem Gesicht von vorn und sichtbaren Schultern. Bei Gruppenfotos schneide zuerst eine Person aus.
+2. Vergleiche das Foto mit der Vorschau und passe Frisur, Bart und Brille an. Apple Vision findet das Gesicht. Die App schätzt Farben für Haut, Haare und Oberteil aus Bildbereichen rund um die Augen und unter dem Gesicht. Licht, Hintergrund und Bildausschnitt beeinflussen die Farben. Du kannst sie später in der Palette ändern.
+3. Optional kannst du mit Apple Intelligence ein Outfit wie „Blaue Rüstung und goldener Schild“ beschreiben. Klicke auf **Vorschau aktualisieren**. Ein leeres Feld stellt beim Aktualisieren das ursprüngliche Outfit wieder her.
+4. Klicke auf **Figur übernehmen**. Deine Figur erscheint mit allen acht Richtungen und beiden Animationen in der Werkstatt.
+
+Die Fotofunktion erzeugt einen stilisierten menschlichen Avatar mit 32 × 32 Pixeln. Für die Grundfigur genügt die lokale Bildanalyse ohne Apple Intelligence. Nur die optionale Outfit-Beschreibung geht an das lokale Sprachmodell. Die App speichert weder das Foto noch den Dateipfad oder die erkannten Gesichtspunkte im Verlauf. Sie speichert nach der Übernahme den Figurenentwurf einschließlich Farben und gewählter Merkmale sowie die Beschreibung.
 
 ## Acht Laufrichtungen
 
