@@ -3,11 +3,85 @@ const $ = (id) => document.getElementById(id),
   native = window.webkit?.messageHandlers?.werkstatt;
 const call = (action, extra = {}) => native.postMessage({ action, ...extra });
 const samples = [
-  'Eine Katzenhexe mit schwarzem Fell, lila Robe, blauem Umhang und goldenem Zauberstab',
-  'Ein silberner Roboter mit rotem Schal und Schwert',
-  'Eine Waldelfe mit langen roten Haaren, grüner Tunika, gelbem Rucksack und Bogen',
+  [
+    'Eine Katzenhexe mit schwarzem Fell, lila Robe, blauem Umhang und goldenem Zauberstab',
+    'A cat witch with black fur, a purple robe, a blue cape and a golden wand',
+  ],
+  ['Ein silberner Roboter mit rotem Schal und Schwert', 'A silver robot with a red scarf and a sword'],
+  [
+    'Eine Waldelfe mit langen roten Haaren, grüner Tunika, gelbem Rucksack und Bogen',
+    'A wood elf with long red hair, a green tunic, a yellow backpack and a bow',
+  ],
 ];
+const language = $('language');
+const requested = new URLSearchParams(location.search).get('lang');
+language.value = ['de', 'en'].includes(requested)
+  ? requested
+  : navigator.language.startsWith('de')
+    ? 'de'
+    : 'en';
+const t = (de, en) => (language.value === 'de' ? de : en);
 const labels = ['S', 'SW', 'W', 'NW', 'N', 'NO', 'O', 'SO'];
+const englishLabels = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const englishDirs = [
+  'South',
+  'Southwest',
+  'West',
+  'Northwest',
+  'North',
+  'Northeast',
+  'East',
+  'Southeast',
+];
+const shortDirection = (i) => t(labels[i], englishLabels[i]);
+const directionName = (i) => t(dirs[i], englishDirs[i]);
+const prompts = [
+  'Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke',
+  'An orange fox with a teal scarf and a navy jacket',
+];
+const texts = [];
+for (const attr of ['textContent', 'aria-label', 'placeholder']) {
+  const key = attr === 'textContent' ? 'data-en' : 'data-en-' + attr;
+  for (const element of document.querySelectorAll('[' + key + ']')) {
+    const de = attr === 'textContent' ? element.textContent : element.getAttribute(attr);
+    const en = element.getAttribute(key);
+    texts.push(() => {
+      if (attr === 'textContent') element.textContent = t(de, en);
+      else element.setAttribute(attr, t(de, en));
+    });
+  }
+}
+function translate() {
+  document.documentElement.lang = language.value;
+  for (const apply of texts) apply();
+  directions.forEach((b, i) => {
+    b.lastChild.textContent = shortDirection(i);
+    b.title = directionName(i);
+  });
+  $('center').title = t('Laufen oder stehen', 'Run or idle');
+  if (!native)
+    $('historyNote').textContent = t(
+      'Deine Änderungen gelten nur für diesen Tab. Speichere sie als PNG.',
+      'Edits stay in this tab. Export a PNG to keep them.',
+    );
+  if (!ready) {
+    $('model').textContent = t('KI inaktiv', 'AI offline');
+    $('model').className = 'off';
+    $('feedback').textContent = native
+      ? t(
+          'Aktiviere Apple Intelligence in den Systemeinstellungen und öffne die App erneut.',
+          'Turn on Apple Intelligence in System Settings and reopen the app.',
+        )
+      : t('Öffne die Mac-App für die lokale KI.', 'Open the Mac app to use on-device AI.');
+  }
+  if (prompts.includes($('prompt').value)) $('prompt').value = t(...prompts);
+}
+language.onchange = () => {
+  translate();
+  colorsUI();
+  update();
+};
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let gallery = [],
   active,
@@ -164,13 +238,13 @@ for (let i = 0; i < 8; i++)
 const pressed = (b, v) => b.setAttribute('aria-pressed', String(v));
 function tick() {
   draw($('view'), frames[mode][dir][f]);
-  $('frame').textContent = 'Bild ' + (f + 1) + ' / 8';
+  $('frame').textContent = t('Bild ', 'Frame ') + (f + 1) + ' / 8';
   cells.forEach((b, i) => pressed(b, i === f));
 }
 function play() {
   clearInterval(clock);
   tick();
-  $('play').textContent = playing ? 'Ⅱ  Pause' : '▶  Abspielen';
+  $('play').textContent = playing ? 'Ⅱ  Pause' : t('▶  Abspielen', '▶  Play');
   const fps = active.speed[mode];
   $('rate').textContent = fps + ' FPS';
   $('fps').value = fps;
@@ -181,7 +255,7 @@ function play() {
     }, 1000 / fps);
 }
 function update() {
-  $('dir').textContent = dirs[dir];
+  $('dir').textContent = directionName(dir);
   directions.forEach((b, i) => {
     draw(b.firstChild, frames[mode][i][0]);
     pressed(b, i === dir);
@@ -216,7 +290,7 @@ function colorsUI() {
     const b = document.createElement('button');
     b.style.background = v;
     b.title = v;
-    b.setAttribute('aria-label', 'Farbe ' + v);
+    b.setAttribute('aria-label', t('Farbe ', 'Color ') + v);
     if (k === ink) b.className = 'selected';
     b.onclick = () => {
       ink = k;
@@ -238,7 +312,7 @@ function thumbnails() {
   $('count').textContent = gallery.length + ' / 12';
   for (const a of gallery) {
     const b = tile(a.d.name, () => load(a), 'history');
-    b.title = a.prompt;
+    b.title = prompts.includes(a.prompt) ? t(...prompts) : a.prompt;
     pressed(b, a === active);
     draw(b.firstChild, a.changes['1-0-0'] || pose(a.d, 0, 0, true), a.pal);
   }
@@ -252,7 +326,7 @@ function load(a) {
     frames[m][i][j] = rows.slice();
   }
   $('name').textContent = a.d.name;
-  $('prompt').value = a.prompt;
+  $('prompt').value = prompts.includes(a.prompt) ? t(...prompts) : a.prompt;
   ink = 'A';
   historyStack = [];
   editing = false;
@@ -267,7 +341,10 @@ function persist() {
     serial = serial
       .then(() => call('store', { data }))
       .catch(() => {
-        $('feedback').textContent = 'Verlauf konnte nicht gespeichert werden.';
+        $('feedback').textContent = t(
+          'Verlauf konnte nicht gespeichert werden.',
+          'Could not save history.',
+        );
       });
 }
 function remember() {
@@ -417,20 +494,20 @@ document.onvisibilitychange = () => {
 [...$('suggest').children].forEach(
   (b, i) =>
     (b.onclick = () => {
-      $('prompt').value = samples[i];
+      $('prompt').value = t(...samples[i]);
       $('prompt').focus();
     }),
 );
 $('create').onclick = async () => {
   const prompt = $('prompt').value.trim();
   if (!prompt) {
-    $('feedback').textContent = 'Beschreibe zuerst deine Figur.';
+    $('feedback').textContent = t('Beschreibe zuerst deine Figur.', 'Describe your character first.');
     $('prompt').focus();
     return;
   }
   if (!ready) return;
   $('create').disabled = true;
-  $('action').textContent = 'Entwurf entsteht …';
+  $('action').textContent = t('Entwurf entsteht …', 'Creating character…');
   $('feedback').textContent = '';
   $('notice').textContent = '';
   try {
@@ -454,11 +531,13 @@ $('create').onclick = async () => {
     load(a);
     persist();
   } catch (e) {
-    $('feedback').textContent =
-      'KI-Entwurf fehlgeschlagen. Bitte kürzer formulieren und Apple Intelligence prüfen.';
+    $('feedback').textContent = t(
+      'KI-Entwurf fehlgeschlagen. Bitte kürzer formulieren und Apple Intelligence prüfen.',
+      'Generation failed. Try a shorter prompt and check Apple Intelligence.',
+    );
   } finally {
     $('create').disabled = false;
-    $('action').textContent = '✦ Figur generieren';
+    $('action').textContent = t('✦ Figur generieren', '✦ Generate character');
   }
 };
 function sheet(kind) {
@@ -480,18 +559,19 @@ $('save').onclick = async () => {
   const format = $('format').value,
     c = sheet(format);
   const suffix = {
-    one: labels[dir] + '-' + (f + 1),
-    walk: 'Laufen-' + active.speed[0] + 'fps',
-    idle: 'Stehen-' + active.speed[1] + 'fps',
-    both: 'Komplett',
-    row: labels[dir] + '-' + active.speed[mode] + 'fps',
+    one: shortDirection(dir) + '-' + (f + 1),
+    walk: t('Laufen-', 'Run-') + active.speed[0] + 'fps',
+    idle: t('Stehen-', 'Idle-') + active.speed[1] + 'fps',
+    both: t('Komplett', 'Complete'),
+    row: shortDirection(dir) + '-' + active.speed[mode] + 'fps',
   }[format];
   const name = active.d.name + '-' + suffix + '.png',
     url = c.toDataURL();
   try {
     if (native) {
       const saved = await call('save', { data: url.split(',')[1], name });
-      $('notice').textContent = saved === 'ok' ? c.width + ' × ' + c.height + ' px gespeichert' : '';
+      $('notice').textContent =
+        saved === 'ok' ? c.width + ' × ' + c.height + ' px ' + t('gespeichert', 'saved') : '';
     } else {
       const a = document.createElement('a');
       a.href = url;
@@ -499,7 +579,7 @@ $('save').onclick = async () => {
       a.click();
     }
   } catch (e) {
-    $('notice').textContent = 'Speichern fehlgeschlagen.';
+    $('notice').textContent = t('Speichern fehlgeschlagen.', 'Could not save file.');
   }
 };
 async function start() {
@@ -517,16 +597,13 @@ async function start() {
           .filter((x) => x?.d && x?.pal && x?.changes && Array.isArray(x?.speed))
           .slice(0, 12);
     } catch {
-      $('feedback').textContent = 'Der lokale Verlauf konnte nicht geladen werden.';
+      $('feedback').textContent = t(
+        'Der lokale Verlauf konnte nicht geladen werden.',
+        'Could not load local history.',
+      );
     }
   }
-  if (!ready) {
-    $('model').textContent = 'KI inaktiv';
-    $('model').className = 'off';
-    $('feedback').textContent = native
-      ? 'Aktiviere Apple Intelligence in den Systemeinstellungen und öffne die App erneut.'
-      : 'Öffne die Mac-App für die lokale KI.';
-  }
+  translate();
   $('create').disabled = !ready;
   if (!gallery.length) gallery = [make(fox, $('prompt').value)];
   load(gallery[0]);

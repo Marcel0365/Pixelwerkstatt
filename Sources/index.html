@@ -487,58 +487,72 @@
       <div class="group">
         <canvas width="32" height="32" id="mark"></canvas>
         <h1>Pixelwerkstatt</h1>
+        <select id="language" aria-label="Sprache / Language">
+          <option value="de" lang="de">Deutsch</option>
+          <option value="en" lang="en">English</option>
+        </select>
       </div>
       <div class="group">
         <small id="notice" role="status"></small
-        ><select id="format" aria-label="Exportformat">
-          <option value="walk">Laufen · 8 Richtungen</option>
-          <option value="idle">Stehen · 8 Richtungen</option>
-          <option value="both">Laufen + Stehen · alle</option>
-          <option value="row">Aktuelle Richtung</option>
-          <option value="one">Einzelbild</option></select
-        ><button class="primary" id="save">PNG exportieren ↓</button>
+        ><select id="format" aria-label="Exportformat" data-en-aria-label="Export format">
+          <option value="walk" data-en="Run · 8 directions">Laufen · 8 Richtungen</option>
+          <option value="idle" data-en="Idle · 8 directions">Stehen · 8 Richtungen</option>
+          <option value="both" data-en="Run + idle · all">Laufen + Stehen · alle</option>
+          <option value="row" data-en="Current Direction">Aktuelle Richtung</option>
+          <option value="one" data-en="Single Frame">Einzelbild</option></select
+        ><button class="primary" id="save" data-en="Export PNG ↓">PNG exportieren ↓</button>
       </div>
     </header>
     <article>
       <aside>
         <section>
           <div class="row">
-            <h2>Figur erstellen</h2>
-            <span id="model">Lokale KI</span>
+            <h2 data-en="Create a Character">Figur erstellen</h2>
+            <span id="model" data-en="Local AI">Lokale KI</span>
           </div>
           <textarea
             rows="4"
             maxlength="500"
             id="prompt"
             aria-label="Beschreibung deiner Figur"
+            data-en-aria-label="Character description"
             placeholder="Beschreibe eine Figur mit Kleidung, Farben und Ausrüstung …"
+            data-en-placeholder="Describe a character, clothing, colors and equipment…"
           >
 Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke</textarea>
           <div id="suggest" class="group">
-            <button>Katzenhexe</button><button>Roboter</button><button>Waldelfe</button>
+            <button data-en="Cat witch">Katzenhexe</button><button data-en="Robot">Roboter</button
+            ><button data-en="Wood elf">Waldelfe</button>
           </div>
           <button id="create" class="primary">
-            <span id="action">✦ Figur generieren</span><small>⌘ ↵</small>
+            <span id="action" data-en="✦ Generate character">✦ Figur generieren</span><small>⌘ ↵</small>
           </button>
           <p id="feedback" role="status"></p>
         </section>
         <section>
           <div class="row">
-            <h3>Meine Figuren</h3>
+            <h3 data-en="My Characters">Meine Figuren</h3>
             <small id="count"></small>
           </div>
           <div id="history"></div>
-          <p id="historyNote">Die letzten 12 Entwürfe bleiben auf diesem Mac gespeichert.</p>
+          <p id="historyNote" data-en="The last 12 designs are saved on this Mac.">
+            Die letzten 12 Entwürfe bleiben auf diesem Mac gespeichert.
+          </p>
         </section>
         <section>
           <div class="row">
-            <h3>Farben</h3>
-            <small>Für alle Bilder</small>
+            <h3 data-en="Colors">Farben</h3>
+            <small data-en="All frames">Für alle Bilder</small>
           </div>
           <div id="palette"></div>
           <div class="group">
-            <input type="color" id="color" aria-label="Aktive Farbe ändern" /><small id="hex"></small
-            ><button id="undo" style="margin-left: auto">Rückgängig</button>
+            <input
+              type="color"
+              id="color"
+              aria-label="Aktive Farbe ändern"
+              data-en-aria-label="Change active color"
+            /><small id="hex"></small
+            ><button id="undo" style="margin-left: auto" data-en="Undo">Rückgängig</button>
           </div>
         </section>
       </aside>
@@ -547,11 +561,12 @@ Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke</textarea>
           <div class="row">
             <div>
               <h2 id="name"></h2>
-              <div id="meta">32 × 32 Pixel · 8 Richtungen</div>
+              <div id="meta" data-en="32 × 32 pixels · 8 directions">32 × 32 Pixel · 8 Richtungen</div>
             </div>
             <div id="modes" class="group">
-              <button id="walk">Laufen</button><button id="idle">Stehen</button
-              ><button id="edit">Zeichnen</button>
+              <button id="walk" data-en="Run">Laufen</button
+              ><button id="idle" data-en="Idle">Stehen</button
+              ><button id="edit" data-en="Draw">Zeichnen</button>
             </div>
           </div>
           <div id="hero">
@@ -561,11 +576,11 @@ Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke</textarea>
             </div>
             <div id="compassWrap">
               <div class="row">
-                <h3>Richtung</h3>
+                <h3 data-en="Direction">Richtung</h3>
                 <span id="dir"></span>
               </div>
               <div class="compass" id="compass"></div>
-              <p>Mit <kbd>WASD</kbd> oder Pfeiltasten die Richtung wechseln.</p>
+              <p data-en="WASD or arrow keys">WASD oder Pfeiltasten</p>
             </div>
           </div>
           <div class="row">
@@ -573,35 +588,51 @@ Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke</textarea>
               <button id="play" class="primary"></button><span id="frame" class="muted"></span>
             </div>
             <div class="group">
-              <input type="range" id="fps" min="1" max="20" aria-label="Bilder pro Sekunde" /><b
-                id="rate"
-              ></b>
+              <input
+                type="range"
+                id="fps"
+                min="1"
+                max="20"
+                aria-label="Bilder pro Sekunde"
+                data-en-aria-label="Frames per second"
+              /><b id="rate"></b>
             </div>
           </div>
           <div id="frames"></div>
           <div id="tools" hidden>
             <div class="group">
-              <button id="pen">Stift</button><button id="rubber">Radierer</button
-              ><button id="reset">Bild zurücksetzen</button
-              ><small>Farbe links wählen und Pixel zeichnen.</small>
+              <button id="pen" data-en="Pencil">Stift</button
+              ><button id="rubber" data-en="Eraser">Radierer</button
+              ><button id="reset" data-en="Reset Frame">Bild zurücksetzen</button
+              ><small data-en="Choose a color on the left and draw pixels."
+                >Farbe links wählen und Pixel zeichnen.</small
+              >
             </div>
           </div>
           <div class="row" id="hint">
-            <small id="info">Klicke auf ein Einzelbild, um die Animation anzuhalten.</small>
+            <small id="info" data-en="Click a frame to pause the animation."
+              >Klicke auf ein Einzelbild, um die Animation anzuhalten.</small
+            >
           </div>
         </section>
         <details>
-          <summary>Wie funktioniert die Werkstatt?</summary>
-          <p>
+          <summary data-en="How does Pixelwerkstatt work?">Wie funktioniert die Werkstatt?</summary>
+          <p
+            data-en="The on-device model creates a two-legged character from 18 base types and a set of clothing options. Describe a species, color, role, hat and item. Unusual requests are approximated. Reusing the same prompt gives you variations."
+          >
             Das lokale Sprachmodell entwirft eine zweibeinige Figur aus 18 Grundtypen und kombinierbaren
             Kleidungsstücken. Nenne zum Beispiel Tierart, Farbe, Beruf, Kopfbedeckung und einen
             Gegenstand. Sonderwünsche werden angenähert. Auch der gleiche Text erzeugt neue Varianten.
           </p>
-          <p>
+          <p
+            data-en="All directions share one palette. Draw changes the selected frame. Click the center of the direction pad to switch between running and standing still."
+          >
             Alle Richtungen verwenden dieselbe Palette. Unter „Zeichnen“ änderst du das ausgewählte Bild.
             Ein Klick auf die Mitte des Richtungskreuzes wechselt zwischen Stand und Lauf.
           </p>
-          <p>
+          <p
+            data-en="The PNG has a transparent background. Each row contains 8 frames from left to right. The directions from top to bottom are S, SW, W, NW, N, NE, E, SE. The combined sheet starts with 8 run rows, followed by 8 idle rows. Set the frame rate in your game engine."
+          >
             Die PNG-Datei hat einen transparenten Hintergrund. Jede Zeile enthält 8 Bilder von links nach
             rechts. Die Richtungen folgen von oben nach unten in der Reihenfolge S, SW, W, NW, N, NO, O,
             SO. Beim kombinierten Export kommen zuerst die 8 Laufzeilen und dann die 8 Standzeilen. Die
