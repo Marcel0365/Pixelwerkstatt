@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+  />
+  <title>Pixelwerkstatt</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --bg: #f5f3ec;
+      --ink: #25273a;
+      --muted: #696a78;
+      --edge: #e2e1db;
+      --mint: #d5f4e8;
+      --dark: #116b5d;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        14px/1.45 -apple-system,
+        BlinkMacSystemFont,
+        system-ui,
+        sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body,
+    button,
+    input,
+    textarea,
+    select {
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+    main {
+      margin: auto;
+      max-width: 1370px;
+      padding: 20px 26px;
+    }
+    header,
+    .row,
+    .group,
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      margin-bottom: 20px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 25px;
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+    h3 {
+      font-size: 14px;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      color: inherit;
+      font-size: 14px;
+    }
+    button,
+    select {
+      cursor: pointer;
+      font-weight: 550;
+      border: 1px solid #dadbd6;
+      border-radius: 9px;
+      background: white;
+      padding: 9px 13px;
+    }
+    select {
+      padding-right: 5px;
+    }
+    button:disabled {
+      opacity: 0.52;
+      cursor: default;
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    button.primary {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: white;
+    }
+    button[aria-pressed='true'] {
+      color: #12493e;
+      background: var(--mint);
+      border-color: #188e7d;
+    }
+    button:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #5fc7ac;
+      outline-offset: 2px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      button:hover:enabled {
+        border-color: #428578;
+      }
+      button.primary:hover:enabled {
+        background: #424560;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button:active {
+        transform: none;
+      }
+    }
+    article {
+      display: grid;
+      grid-template-columns: 309px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    aside,
+    .column {
+      display: grid;
+      gap: 15px;
+      min-width: 0;
+    }
+    section {
+      border: 1px solid var(--edge);
+      padding: 18px;
+      background: #fff;
+      border-radius: 16px;
+      min-width: 0;
+      box-shadow: 0 2px 2px #33270004;
+    }
+    canvas {
+      image-rendering: pixelated;
+    }
+    #mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: #ffe2b3;
+      padding: 2px;
+    }
+    small,
+    .muted,
+    p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    #model {
+      color: var(--dark);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #model:before {
+      content: '';
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: #27a88f;
+      border-radius: 8px;
+      margin-right: 5px;
+    }
+    #model.off {
+      color: #9d4824;
+    }
+    #model.off:before {
+      background: #d5702e;
+    }
+    textarea {
+      display: block;
+      resize: vertical;
+      min-height: 100px;
+      width: 100%;
+      background: #faf9f6;
+      line-height: 1.5;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid #deddd8;
+      margin: 13px 0 10px;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    #create {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: #136e60;
+      border-color: #136e60;
+      margin-top: 14px;
+      font-size: 15px;
+    }
+    #create:hover {
+      background: #095449;
+    }
+    #create small {
+      color: #ddf7ea;
+    }
+    #suggest button {
+      font-size: 12px;
+      padding: 5px 8px;
+      background: #faf9f6;
+    }
+    #suggest {
+      gap: 5px;
+    }
+    #feedback {
+      color: #8d3819;
+      margin-top: 9px;
+    }
+    #feedback:empty {
+      display: none;
+    }
+    #history {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+    }
+    #history button,
+    #frames button,
+    .compass button {
+      padding: 4px;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: 8px;
+    }
+    #history canvas,
+    #frames canvas,
+    .compass canvas {
+      display: block;
+      width: 100%;
+    }
+    #history button {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #frames {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+    }
+    #frames canvas {
+      max-width: 70px;
+      margin: auto;
+    }
+    #frames button[aria-pressed='true'] {
+      box-shadow: inset 0 0 0 1px #168979;
+    }
+    #frames button {
+      font-variant-numeric: tabular-nums;
+    }
+    #name {
+      font-size: 21px;
+      letter-spacing: -0.5px;
+    }
+    #modes {
+      gap: 5px;
+    }
+    #modes button {
+      padding: 7px 12px;
+    }
+    #hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 207px;
+      gap: 16px;
+      margin: 16px 0;
+    }
+    #stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: #d5ead0;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 300px;
+    }
+    #scene {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+    }
+    #view {
+      width: min(44%, 216px);
+      z-index: 1;
+      position: relative;
+      margin-top: 12px;
+    }
+    #stage:after {
+      content: '';
+      position: absolute;
+      top: calc(50% + min(10.2vw, 102px));
+      width: 30%;
+      height: 5%;
+      background: #40685a35;
+      border-radius: 50%;
+    }
+    #stage.edit {
+      background: conic-gradient(#e9e6df 25%, #f6f4ed 0 50%, #e9e6df 0 75%, #f6f4ed 0) 0 0 / 26px 26px;
+    }
+    #stage.edit:after,
+    .edit #scene {
+      display: none;
+    }
+    #stage.edit #view {
+      width: 288px;
+      cursor: crosshair;
+      touch-action: none;
+      margin: 0;
+      outline: 1px solid #a9a89f;
+    }
+    #compassWrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .compass {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .compass button {
+      padding: 3px;
+    }
+    .compass canvas {
+      max-width: 52px;
+      margin: auto;
+    }
+    .compass #center {
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      border: 0;
+      background: #f5f3ec;
+      color: #444457;
+    }
+    #dir {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--dark);
+    }
+    #fps {
+      accent-color: #127865;
+      width: 115px;
+    }
+    #play {
+      min-width: 103px;
+    }
+    #rate {
+      min-width: 52px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #palette {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    #palette button {
+      padding: 0;
+      aspect-ratio: 1;
+      border-radius: 5px;
+      border: 1px solid #29253e1f;
+    }
+    #palette button.selected {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+    #color {
+      cursor: pointer;
+      width: 36px;
+      border: 0;
+      padding: 0;
+      background: none;
+    }
+    #tools {
+      margin-top: 11px;
+    }
+    #tools button,
+    #change {
+      font-size: 12px;
+      padding: 7px 10px;
+    }
+    #hint {
+      margin-top: 8px;
+    }
+    #historyNote {
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--edge);
+      margin: 16px 0;
+    }
+    #meta {
+      font-size: 12px;
+      color: #777682;
+    }
+    kbd {
+      font:
+        12px ui-monospace,
+        monospace;
+      border: 1px solid #deddd7;
+      border-radius: 5px;
+      background: #f6f5ef;
+      padding: 2px 4px;
+    }
+    details {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 4px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details p {
+      margin: 8px 0;
+    }
+    #info {
+      font-size: 12px;
+    }
+    #notice {
+      color: var(--dark);
+      max-width: 240px;
+    }
+    #frames button:focus-visible {
+      outline-offset: 1px;
+    }
+    @media (max-width: 1080px) {
+      main {
+        padding: 15px;
+      }
+      article {
+        grid-template-columns: 277px minmax(0, 1fr);
+        gap: 12px;
+      }
+      section {
+        padding: 14px;
+      }
+      #hero {
+        grid-template-columns: minmax(0, 1fr) 183px;
+        gap: 11px;
+      }
+      #stage {
+        min-height: 285px;
+      }
+      #stage.edit #view {
+        width: 256px;
+      }
+      #suggest button {
+        padding: 5px;
+      }
+      #history {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="group">
+        <canvas width="32" height="32" id="mark"></canvas>
+        <h1>Pixelwerkstatt</h1>
+      </div>
+      <div class="group">
+        <small id="notice" role="status"></small
+        ><select id="format" aria-label="Exportformat">
+          <option value="walk">Laufen · 8 Richtungen</option>
+          <option value="idle">Stehen · 8 Richtungen</option>
+          <option value="both">Laufen + Stehen · alle</option>
+          <option value="row">Aktuelle Richtung</option>
+          <option value="one">Einzelbild</option></select
+        ><button class="primary" id="save">PNG exportieren ↓</button>
+      </div>
+    </header>
+    <article>
+      <aside>
+        <section>
+          <div class="row">
+            <h2>Figur erstellen</h2>
+            <span id="model">Lokale KI</span>
+          </div>
+          <textarea
+            rows="4"
+            maxlength="500"
+            id="prompt"
+            aria-label="Beschreibung deiner Figur"
+            placeholder="Beschreibe eine Figur mit Kleidung, Farben und Ausrüstung …"
+          >
+Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke</textarea>
+          <div id="suggest" class="group">
+            <button>Katzenhexe</button><button>Roboter</button><button>Waldelfe</button>
+          </div>
+          <button id="create" class="primary">
+            <span id="action">✦ Figur generieren</span><small>⌘ ↵</small>
+          </button>
+          <p id="feedback" role="status"></p>
+        </section>
+        <section>
+          <div class="row">
+            <h3>Meine Figuren</h3>
+            <small id="count"></small>
+          </div>
+          <div id="history"></div>
+          <p id="historyNote">Die letzten 12 Entwürfe bleiben auf diesem Mac gespeichert.</p>
+        </section>
+        <section>
+          <div class="row">
+            <h3>Farben</h3>
+            <small>Für alle Bilder</small>
+          </div>
+          <div id="palette"></div>
+          <div class="group">
+            <input type="color" id="color" aria-label="Aktive Farbe ändern" /><small id="hex"></small
+            ><button id="undo" style="margin-left: auto">Rückgängig</button>
+          </div>
+        </section>
+      </aside>
+      <div class="column">
+        <section>
+          <div class="row">
+            <div>
+              <h2 id="name"></h2>
+              <div id="meta">32 × 32 Pixel · 8 Richtungen</div>
+            </div>
+            <div id="modes" class="group">
+              <button id="walk">Laufen</button><button id="idle">Stehen</button
+              ><button id="edit">Zeichnen</button>
+            </div>
+          </div>
+          <div id="hero">
+            <div id="stage">
+              <canvas id="scene" width="160" height="96"></canvas
+              ><canvas id="view" width="32" height="32"></canvas>
+            </div>
+            <div id="compassWrap">
+              <div class="row">
+                <h3>Richtung</h3>
+                <span id="dir"></span>
+              </div>
+              <div class="compass" id="compass"></div>
+              <p>Mit <kbd>WASD</kbd> oder Pfeiltasten die Richtung wechseln.</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="group">
+              <button id="play" class="primary"></button><span id="frame" class="muted"></span>
+            </div>
+            <div class="group">
+              <input type="range" id="fps" min="1" max="20" aria-label="Bilder pro Sekunde" /><b
+                id="rate"
+              ></b>
+            </div>
+          </div>
+          <div id="frames"></div>
+          <div id="tools" hidden>
+            <div class="group">
+              <button id="pen">Stift</button><button id="rubber">Radierer</button
+              ><button id="reset">Bild zurücksetzen</button
+              ><small>Farbe links wählen und Pixel zeichnen.</small>
+            </div>
+          </div>
+          <div class="row" id="hint">
+            <small id="info">Klicke auf ein Einzelbild, um die Animation anzuhalten.</small>
+          </div>
+        </section>
+        <details>
+          <summary>Wie funktioniert die Werkstatt?</summary>
+          <p>
+            Das lokale Sprachmodell entwirft eine zweibeinige Figur aus 18 Grundtypen und kombinierbaren
+            Kleidungsstücken. Nenne zum Beispiel Tierart, Farbe, Beruf, Kopfbedeckung und einen
+            Gegenstand. Sonderwünsche werden angenähert. Auch der gleiche Text erzeugt neue Varianten.
+          </p>
+          <p>
+            Alle Richtungen verwenden dieselbe Palette. Unter „Zeichnen“ änderst du das ausgewählte Bild.
+            Ein Klick auf die Mitte des Richtungskreuzes wechselt zwischen Stand und Lauf.
+          </p>
+          <p>
+            Die PNG-Datei hat einen transparenten Hintergrund. Jede Zeile enthält 8 Bilder von links nach
+            rechts. Die Richtungen folgen von oben nach unten in der Reihenfolge S, SW, W, NW, N, NO, O,
+            SO. Beim kombinierten Export kommen zuerst die 8 Laufzeilen und dann die 8 Standzeilen. Die
+            Bildrate stellst du in deiner Spiel-Engine ein.
+          </p>
+        </details>
+      </div>
+    </article>
+  </main>
+  <script src="pixels.js"></script>
+  <script src="studio.js"></script>
+</html>

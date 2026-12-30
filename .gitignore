@@ -1,0 +1,13 @@
+.DS_Store
+*.app/
+.build/
+build/
+DerivedData/
+.env
+.env.*
+*.key
+*.p12
+*.pem
+*.log
+figuren.json
+node_modules/
