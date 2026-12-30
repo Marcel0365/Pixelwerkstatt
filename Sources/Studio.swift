@@ -35,6 +35,7 @@ struct Point: Equatable { var x, y: Int }
   var ink = "A"
   var scene = Scenery.valley
   var reduceMotion = false
+  var showingLaunch = false
   var available: Bool { SystemLanguageModel.default.availability == .available }
   private(set) var gallery: [Figure] = []
   private(set) var portraits: [CGImage?] = []
@@ -79,6 +80,7 @@ struct Point: Equatable { var x, y: Int }
       if gallery.isEmpty { gallery = [try renderer.figure(prompt: Self.sample)] }
       portraits = try gallery.map { try renderer.portrait($0) }
       select(0)
+      showingLaunch = message == nil
     } catch { message = "Die Zeichenfunktionen konnten nicht geladen werden." }
   }
   private func persist() {
@@ -90,6 +92,7 @@ struct Point: Equatable { var x, y: Int }
     } catch { message = "Der Verlauf konnte nicht gespeichert werden." }
   }
   func select(_ i: Int) {
+    showingLaunch = false
     guard gallery.indices.contains(i), let engine else { return }
     do {
       poses = try engine.poses(gallery[i])
@@ -106,6 +109,7 @@ struct Point: Equatable { var x, y: Int }
   }
 
   func generate() async {
+    showingLaunch = false
     let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let engine, !busy, !text.isEmpty, text.count <= 500 else { return }
     busy = true
@@ -143,12 +147,14 @@ struct Point: Equatable { var x, y: Int }
     portraits[selection] = Renderer.image([[rows(1, 0, 0)]], palette: figure.pal)
   }
   func turn(_ d: Direction) {
+    showingLaunch = false
     if previous == nil {
       direction = d
       refresh()
     }
   }
   func changeMode(_ m: Int) {
+    showingLaunch = false
     if previous == nil {
       mode = m
       frame = 0
@@ -161,17 +167,20 @@ struct Point: Equatable { var x, y: Int }
     persist()
   }
   func step(_ i: Int) {
+    showingLaunch = false
     if previous == nil {
       playing = false
       frame = (i + 8) % 8
     }
   }
   func togglePlayback() {
+    showingLaunch = false
     guard previous == nil else { return }
     editing = false
     playing.toggle()
   }
   func toggleEdit() {
+    showingLaunch = false
     guard previous == nil else { return }
     playing = false
     editing.toggle()
@@ -200,6 +209,7 @@ struct Point: Equatable { var x, y: Int }
     persist()
   }
   func recolor(_ hex: String) {
+    showingLaunch = false
     guard hex != figure?.pal[ink], figure != nil else { return }
     remember()
     gallery[selection].pal[ink] = hex

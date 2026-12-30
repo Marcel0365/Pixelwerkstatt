@@ -39,7 +39,12 @@ struct Workbench: View {
       VStack(spacing: 0) {
         Stage(studio: studio)
           .contentShape(Rectangle())
-          .simultaneousGesture(TapGesture().onEnded { focus = .stage })
+          .simultaneousGesture(
+            TapGesture().onEnded {
+              studio.showingLaunch = false
+              focus = .stage
+            }
+          )
           .backgroundExtensionEffect()
           .ignoresSafeArea(edges: .top)
         Timeline(studio: studio)
@@ -117,7 +122,10 @@ struct Workbench: View {
     .onChange(of: phase) { keys = [] }
     .onChange(of: reduceMotion, initial: true) { _, reduced in
       studio.reduceMotion = reduced
-      if reduced { studio.playing = false }
+      if reduced {
+        studio.playing = false
+        studio.showingLaunch = false
+      }
     }
     .onAppear {
       studio.playing = !reduceMotion

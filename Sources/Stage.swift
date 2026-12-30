@@ -11,6 +11,9 @@ struct Stage: View {
   }
   @Bindable var studio: Studio
   @State private var showCompass = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var phase
+  private var introducing: Bool { studio.showingLaunch && !reduceMotion }
   @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.accessibilityReduceTransparency) var opaque
   var body: some View {
@@ -28,8 +31,16 @@ struct Stage: View {
             .accessibilityHidden(true)
           Ellipse().fill(.black.opacity(0.2)).frame(width: size * 0.61, height: size * 0.079)
             .position(x: w / 2, y: h * 0.51 + size * 0.44)
+            .opacity(introducing ? 0 : 1)
         }
-        if studio.editing {
+        if introducing {
+          LaunchBadge()
+            .position(x: w / 2, y: h * 0.51)
+            .zIndex(1)
+            .transition(
+              .asymmetric(
+                insertion: .identity, removal: .opacity.combined(with: .scale(scale: 0.96))))
+        } else if studio.editing {
           let length = max(128, floor(min(w - 60, h - 146) / 32) * 32)
           PixelImage(raster: studio.image)
             .frame(width: length, height: length)
@@ -110,6 +121,14 @@ struct Stage: View {
           }
         }.padding(.bottom, 21)
       }
+    }
+    .task(id: introducing && phase == .active) {
+      guard introducing, phase == .active else { return }
+      do { try await Task.sleep(for: .seconds(1)) } catch { return }
+      withAnimation(.easeOut(duration: 0.2)) { studio.showingLaunch = false }
+    }
+    .onChange(of: phase) { old, _ in
+      if old == .active { studio.showingLaunch = false }
     }
   }
 }
