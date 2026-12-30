@@ -1,16 +1,31 @@
 # Pixelwerkstatt
 
-[Deutsch](README.md) · **English** · [![Pixelwerkstatt CI](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml)
+[Deutsch](README.md) · **English**
+
+[![Release](https://img.shields.io/github/v/release/Marcel0365/Pixelwerkstatt?style=for-the-badge&color=087DBB)](https://github.com/Marcel0365/Pixelwerkstatt/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Marcel0365/Pixelwerkstatt/total?style=for-the-badge&color=238659)](https://github.com/Marcel0365/Pixelwerkstatt/releases)
+[![Issues](https://img.shields.io/github/issues/Marcel0365/Pixelwerkstatt?style=for-the-badge&color=996800)](https://github.com/Marcel0365/Pixelwerkstatt/issues)
+[![Swift 6](https://img.shields.io/badge/Swift-6-C54422?style=for-the-badge&logo=swift&logoColor=white)](https://github.com/Marcel0365/Pixelwerkstatt/tree/main/Sources)
 
 Create animated game characters on your Mac. Describe a character in English or German, try all eight directions and export the 32 × 32 pixel frames as transparent PNG sprite sheets.
 
+**[Download Pixelwerkstatt for macOS (ZIP)](https://github.com/Marcel0365/Pixelwerkstatt/releases/latest/download/Pixelwerkstatt-macOS-arm64.zip)** · [All releases](https://github.com/Marcel0365/Pixelwerkstatt/releases)
+
 ![Fino in the native Mac editor](docs/werkstatt-en.png)
 
-## Getting started
+## Installation
 
-You need an Apple silicon Mac with macOS 26 or later and Xcode 26 or later with the macOS 26 SDK. To use text prompts, enable Apple Intelligence in System Settings and wait for the on-device model to become available.
+You need **a Mac with Apple silicon and macOS 26 or later**. The download works without Xcode.
 
-Open Terminal in the project folder and run these commands.
+1. Download the ZIP file above and unzip it.
+2. Drag `Pixelwerkstatt.app` to **Applications** and open it.
+3. For text prompts, enable Apple Intelligence in System Settings. You can import photos and edit pixels without Apple Intelligence.
+
+The app is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+
+## Building from source
+
+To build the app yourself, install Xcode 26 or later with the macOS 26 SDK. Open Terminal in the project folder and run these commands.
 
 ```bash
 ./build.sh
@@ -87,6 +102,8 @@ Pixelwerkstatt supports two-legged characters based on 18 types and a fixed set 
 Prompts stay on your Mac. The app saves the last twelve designs, including prompts, palettes and pixel edits, in `~/Library/Application Support/Pixelwerkstatt/figuren.json`. Export important designs before they drop out of history. PNG files contain only the images.
 
 ## Tests and GitHub Actions
+
+[![Pixelwerkstatt CI](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml)
 
 With Node.js 22 or later, run the renderer tests independently of the Mac app. They check prompt colors, frame counts, grid dimensions, palettes and movement across all 18 character types.
 

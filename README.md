@@ -1,16 +1,31 @@
 # Pixelwerkstatt
 
-**Deutsch** · [English](README.en.md) · [![Pixelwerkstatt CI](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml)
+**Deutsch** · [English](README.en.md)
+
+[![Release](https://img.shields.io/github/v/release/Marcel0365/Pixelwerkstatt?style=for-the-badge&color=087DBB)](https://github.com/Marcel0365/Pixelwerkstatt/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Marcel0365/Pixelwerkstatt/total?style=for-the-badge&color=238659)](https://github.com/Marcel0365/Pixelwerkstatt/releases)
+[![Issues](https://img.shields.io/github/issues/Marcel0365/Pixelwerkstatt?style=for-the-badge&color=996800)](https://github.com/Marcel0365/Pixelwerkstatt/issues)
+[![Swift 6](https://img.shields.io/badge/Swift-6-C54422?style=for-the-badge&logo=swift&logoColor=white)](https://github.com/Marcel0365/Pixelwerkstatt/tree/main/Sources)
 
 Eine lokale Mac-App für animierte Spielfiguren. Beschreibe eine Figur auf Deutsch oder Englisch und probiere sie in acht Richtungen aus. Die Werkstatt erzeugt 32 × 32 Pixel große Einzelbilder und exportiert transparente PNG-Sprite-Sheets.
 
+**[Pixelwerkstatt für macOS herunterladen (ZIP)](https://github.com/Marcel0365/Pixelwerkstatt/releases/latest/download/Pixelwerkstatt-macOS-arm64.zip)** · [Alle Releases](https://github.com/Marcel0365/Pixelwerkstatt/releases)
+
 ![Die native Mac-Oberfläche mit der Beispielfigur Fino](docs/werkstatt.png)
 
-## Start
+## Installation
 
-Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 oder neuer mit dem macOS-26-SDK. Aktiviere für Textwünsche Apple Intelligence in den Systemeinstellungen und warte, bis das lokale Modell bereit ist.
+Du brauchst einen **Mac mit Apple Silicon und macOS 26 oder neuer**. Für den Download ist kein Xcode erforderlich.
 
-Öffne das Terminal im Projektordner und führe die folgenden Befehle aus.
+1. Lade die ZIP-Datei oben herunter und entpacke sie.
+2. Ziehe `Pixelwerkstatt.app` in den Ordner **Programme** und öffne die App.
+3. Für Textwünsche aktiviere Apple Intelligence in den Systemeinstellungen. Den Fotoimport und die Pixelwerkzeuge kannst du auch ohne Apple Intelligence nutzen.
+
+Die App ist lokal signiert und wurde von Apple nicht notarisiert. macOS kann den ersten Start blockieren. Beachte dazu [Apples Hinweise zum sicheren Öffnen von Apps](https://support.apple.com/de-de/102445).
+
+## Aus dem Quellcode bauen
+
+Für den eigenen Build benötigst du Xcode 26 oder neuer mit dem macOS-26-SDK. Öffne das Terminal im Projektordner und führe die folgenden Befehle aus.
 
 ```bash
 ./build.sh
@@ -87,6 +102,8 @@ Die Werkstatt ist für zweibeinige Charaktere mit 18 Grundtypen und einer festen
 Die App sendet keine Prompts an einen externen Dienst. Sie speichert die letzten zwölf Entwürfe einschließlich Prompts, Farbpaletten und Pixeländerungen in `~/Library/Application Support/Pixelwerkstatt/figuren.json`. Ältere Entwürfe fallen aus dem Verlauf. Exportiere wichtige Figuren rechtzeitig. Die PNG-Dateien enthalten nur die gezeichneten Bilder.
 
 ## Tests und GitHub Actions
+
+[![Pixelwerkstatt CI](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml)
 
 Mit Node.js 22 oder neuer kannst du unabhängig von der Mac-App die Farberkennung sowie Bildanzahl, Rastergröße, Paletten und Bewegungsphasen aller 18 Grundtypen prüfen.
 
