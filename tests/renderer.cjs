@@ -40,11 +40,16 @@ for (let i = 0; i < options.species.length; i++) {
     }
   }
 }
-console.log('OK · ' + options.species.length + ' Figuren · 128 Bilder pro Figur');
 
-const englishFox = parse('An orange fox with a teal scarf and a navy jacket', {
-  skin: 'green', accent: 'yellow', clothing: 'white',
-}, 1);
+const englishFox = parse(
+  'An orange fox with a teal scarf and a navy jacket',
+  {
+    skin: 'green',
+    accent: 'yellow',
+    clothing: 'white',
+  },
+  1,
+);
 for (const key of ['species', 'skin', 'clothing', 'accent', 'accessory', 'outfit']) {
   assert.equal(englishFox[key], prompt[key], key);
 }
@@ -53,3 +58,31 @@ assert.equal(witch.species, 'cat');
 assert.equal(witch.hat, 'wizard hat');
 assert.equal(witch.accessory, 'cape');
 assert.equal(witch.gearColor, 'gold');
+
+// Keep all eight phases readable, including when the fox runs away from the camera.
+const [run] = build(fox);
+for (const row of run) {
+  assert.equal(new Set(row.map((frame) => frame.join(''))).size, 8);
+}
+const north = run[4];
+for (const diagonal of [run[3], run[5]]) {
+  for (let f = 0; f < 8; f++) {
+    assert.notEqual(diagonal[f].slice(0, 15).join(''), north[f].slice(0, 15).join(''));
+  }
+}
+for (const [phase, plantedSide] of [
+  [2, 1],
+  [6, 0],
+]) {
+  const ground = north[phase][30];
+  const feet = [ground.slice(0, 16), ground.slice(16)];
+  assert.match(feet[plantedSide], /KKK/);
+  assert.equal(feet[1 - plantedSide], '.'.repeat(16));
+}
+for (const east of [5, 6, 7]) {
+  run[east].forEach((frame, f) => {
+    const mirror = frame.map((line) => [...line].reverse().join(''));
+    assert.equal(mirror.join(''), run[8 - east][f].join(''));
+  });
+}
+console.log('OK · ' + options.species.length + ' Figuren · 128 Bilder pro Figur');

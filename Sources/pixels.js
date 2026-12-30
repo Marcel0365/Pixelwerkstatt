@@ -178,6 +178,114 @@ const vectors = [
   [1, 0],
   [1, 1],
 ];
+// Separate silhouettes avoid a flat, front-facing head on diagonal strides.
+// S/s/1 share the character's fur color. W is the muzzle and K the outline.
+function foxHead(q, y, back, profile, diag, blink, shape, box) {
+  const ears = back
+    ? [
+        '.KK...........KK.',
+        '.KKK.........KKK.',
+        '.KsSK.......KSsK.',
+        '.Ks1SKKKKKKKS1sK.',
+        '.KsSS1111111SSsK.',
+        '.KSSSSSSSSSSSSsK.',
+      ]
+    : [
+        '.KK...........KK.',
+        '.KSK.........KSK.',
+        '.K1SK.......KS1K.',
+        '.K1sSKKKKKKKSs1K.',
+        '.KSsSS11111SSsSK.',
+        '.KsSSS1SSS1SSSsK.',
+      ];
+  if (profile) {
+    shape(q - 8, y - 8, [
+      '...KK.....KK.......',
+      '...KSK....KSK......',
+      '...K1SK...K1SK.....',
+      '...KSsSKKKKSSK.....',
+      '...KSsSS1111SSK....',
+      '..KSSSSSSSSSSSSK...',
+      '.KsSSSSSSSSSSSSSK..',
+      '.KsSSSSSSSSSS1SSK..',
+      'KssSSSSSSSSSKKSSK..',
+      '.KsSSSSSSSSSWKSSSKK',
+      'KssSSSSSSWSSKKWWKKK',
+      '.KssSSSWWWWWWWWWKK.',
+      '..KssSWWWWWWWWWK...',
+      '...KKssWWWWWWKK....',
+      '.....KKKKKKKK......',
+    ]);
+    if (blink) shape(q + 4, y, ['SS', 'KK', 'WW']);
+    return;
+  }
+  const base = q - 8;
+  shape(base, y - 8, ears);
+  if (back) {
+    shape(
+      base,
+      y - 2,
+      diag
+        ? [
+            '.KSSSSSSSSSSSSSSK.',
+            '.KsSS1SSS1SSSSSSK.',
+            'KssSSSSSSSSSSSSSSK',
+            '.KsSSSSSSSSSSSSSWK',
+            'KssSSSSSSSSSSSSWWK',
+            '.KssSSSSSSSSssWWK.',
+            '..KssSSssssssWWK..',
+            '...KKsssssWWWKK...',
+            '.....KKKKKKKK.....',
+          ]
+        : [
+            '.KSSSSSSSSSSSSSK.',
+            '.KsSSSSSSSSSSSsK.',
+            'KssSSSSSSSSSSSssK',
+            '.KsSSSSSSSSSSSsK.',
+            'KssSSSSSSSSSSSssK',
+            '.KssSSSSSSSSSssK.',
+            '..KssssSSSssssK..',
+            '...KKsssssssKK...',
+            '.....KKKKKKK.....',
+          ],
+    );
+    return;
+  }
+  shape(
+    base,
+    y - 2,
+    diag
+      ? [
+          '.KSSSSSSSSSSSSSSK.',
+          '.KsSSSS1SSSSSS1SK.',
+          'KssSSSSKKSSSSSKKSK',
+          '.KsSSSSWKSSSSSWKSK',
+          'KsSSSWSKKSSSWWKKWK',
+          '.KSSWWWWWWWKKWWWWK',
+          '..KsWWWWWWWWWWWWK.',
+          '...KKsWWWWWWWWKK..',
+          '.....KKKKKKKKK....',
+        ]
+      : [
+          '.KSSSSSSSSSSSSSK.',
+          '.KsS1SSSSSSS1SsK.',
+          'KsSSKKSSSSSKKSSsK',
+          '.KSSWKSSSSSWKSSK.',
+          'KSSWKKSSWSSKKWSSK',
+          '.KSWWWWKKKWWWWSK.',
+          '..KWWWWWWWWWWWK..',
+          '...KKWWWWWWWKK...',
+          '.....KKKKKKK.....',
+        ],
+  );
+  if (blink)
+    for (const x of diag ? [7, 14] : [4, 11]) {
+      box(base + x, y, 2, 1, 'S');
+      box(base + x, y + 1, 2, 1, 'K');
+      box(base + x, y + 2, 2, 1, 'W');
+    }
+}
+
 function pose(d, dir, f, idle = false) {
   // Draw right-facing poses in layers. Mirror the final grid for west.
   const m = Array.from({ length: 32 }, () => Array(32).fill('.'));
@@ -230,54 +338,124 @@ function pose(d, dir, f, idle = false) {
     oval(x, y, w, h, 'K');
     oval(x + 1, y + 1, w - 2, h - 2, c);
   }
-  const bounce = idle ? [0, 0, 0, 1, 1, 1, 1, 0][f] : [0, 1, 0, -1][f % 4];
-  const X = 15 + (idle ? 0 : r([0, 1, 1, 0, 0, -1, -1, 0][f] * v)),
+  // One stride: contact, support, toe-off, flight, then the opposite foot.
+  // Screen-space joint positions keep the boot planted during the support phase.
+  const bounce = idle ? [0, 0, 0, 1, 1, 1, 0, 0][f] : [0, 0, -1, -1][f % 4];
+  const X = 15,
     y = 10 + bounce,
-    q = X + side,
+    q = X + (profile ? 2 : side),
     eye = y + 2;
   const robe = ['dress', 'robe'].includes(d.outfit),
     metal = ['armor', 'pilot'].includes(d.outfit),
     blink = idle && f === 5;
-  const gear = d.gear,
-    hasTail = ['fox', 'cat', 'wolf', 'rabbit', 'raccoon', 'dragon', 'mouse'].includes(sp);
+  const gear = d.gear;
+  const phase = (n) => (f + (n === 1 ? 0 : 4)) % 8;
+  const sweep = idle ? [0, 0, 1, 1, 0, -1, -1, 0][f] : [0, 1, 2, 1, 0, -1, -2, -1][f];
   function tail() {
-    if (!hasTail) return;
-    let tx = X - (profile ? 11 : diag ? 11 : 10),
-      ty = 20 + bounce + [0, -1, -2, -1, 0, 1, 2, 1][f];
     if (sp === 'rabbit') {
-      blob(X - (side ? 9 : 3), y + 12, 6, 5, 'W');
+      blob(X - (side ? 8 : 3), y + 10, 6, 5, 'W');
       return;
     }
-    const fat = ['fox', 'wolf', 'raccoon'].includes(sp),
-      w = fat ? 6 : 3;
-    for (const [c, n] of [
-      ['K', w + 2],
-      ['s', w],
-      ['S', w - 1],
-    ]) {
-      line(X - 4, y + 13, tx + 3, y + 13, c, n);
-      line(tx + 3, y + 13, tx + 1, ty + 2, c, n);
-      line(tx + 1, ty + 2, tx + 2, ty - 1, c, n);
-    }
-    if (fat) {
-      shape(tx - 1, ty - 4, ['..KKK.', '.KWWWK', 'KWWWWK', 'KWWWSK', '.WSW..']);
-      if (sp === 'raccoon') {
-        box(tx - 1, ty + 1, 5, 2, 'K');
-        box(tx + 4, y + 12, 2, 5, 'K');
+    const bushy = ['fox', 'wolf', 'raccoon'].includes(sp);
+    if (!bushy && !['cat', 'dragon', 'mouse'].includes(sp)) return;
+    if (back && !side) {
+      // Foreshorten the rear view so both heels stay readable.
+      if (bushy) {
+        shape(X - 3, y + 11, ['..KKK..', '.KsssK.', 'KssSSsK', 'KsSSSsK', '.KSSSK.', '..KKK..']);
+        const flag = [
+          '..KKKK...',
+          '.K1SSsK..',
+          'K1SSSSsK.',
+          'KSSSSSssK',
+          'KsSWWSssK',
+          '.KWWWWWK.',
+          '..KWWWK..',
+          '...KKK...',
+        ];
+        shape(X - 4 + sweep, y + 10, sweep < 0 ? flag.map((row) => [...row].reverse().join('')) : flag);
+      } else {
+        line(X, y + 12, X + sweep, y + 16, 'K', 3);
+        line(X, y + 12, X + sweep, y + 16, 'S');
       }
+      return;
     }
+    if (!side) {
+      // Seen from the front the tail sits behind the coat.
+      if (bushy)
+        shape(4, y + 9 + r(sweep / 2), ['.KK...', 'KWWK..', 'KWWSK.', 'KSSSSK', '.KsssK', '..KKKK']);
+      return;
+    }
+    const wag = idle ? r(sweep) : [0, 1, 1, 0, -1, 0, 0, -1][f];
+    if (!bushy) {
+      for (const [c, w] of [
+        ['K', 3],
+        ['S', 1],
+      ]) {
+        line(12, y + 12, 6, y + 14, c, w);
+        line(6, y + 14, 3, y + 12, c, w);
+        line(3, y + 12, 3, y + 8 + wag, c, w);
+      }
+      return;
+    }
+    // The cream tip follows the base one beat later. Draw tapered sections,
+    // keeping the tip clear of the scarf and the ankle silhouettes.
+    const sections = [
+      'KKK',
+      'KWWKK',
+      'KWWWKK',
+      'KWWWSsK',
+      'KWS1SSsK',
+      'KWS1SSsK',
+      'KS1SSsK',
+      'KSSSsK',
+      'KSSSsK',
+      'KSSsK',
+      'KssK',
+      'KsK',
+      'KK',
+      'K',
+    ];
+    const heights = [8, 8, 8, 8, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12];
+    sections.forEach((column, i) => {
+      const lift = r(wag * (1 - i / 13));
+      const row = y + heights[i] + lift;
+      for (let j = 0; j < column.length; j++) {
+        const c = column[j];
+        px(i + 1, row + j, sp === 'raccoon' && (i === 5 || i === 8) && c !== 'K' ? 'B' : c);
+      }
+    });
   }
-  // Opposite limbs are offset by half a cycle.
   function leg(n) {
-    const i = (f + (n === 1 ? 0 : 4)) % 8;
-    let a = idle ? 0 : [5, 3, 0, -3, -5, -3, 0, 3][i],
-      lift = idle ? 0 : [0, 0, 0, 1, 2, 3, 2, 1][i];
-    const x = X + r(n * (profile ? 1 : 3) * (back ? -1 : 1)),
-      foot = 15 + r(n * (profile ? 1 : 3) * (back ? -1 : 1) + a * u),
-      h = 30 - Math.min(2, lift) + (idle ? 0 : r(a * v * z * 0.16));
-    line(x, y + 13, foot, h - 2, 'K', 5);
-    line(x, y + 13, foot, h - 2, 'B', 3);
-    shape(foot - 2, h - 3, [profile && n === -1 ? 'KaaK.' : 'KLLK.', 'KBBBK', 'KLLLK', 'KKKKK']);
+    const i = phase(n),
+      far = side && n === 1;
+    const stride = idle ? 0 : [5, 2, -1, -4, -6, -5, -1, 3][i];
+    const bend = idle ? 0 : [3, 2, 1, -1, -2, 0, 3, 4][i];
+    const ankle = idle
+      ? 30
+      : profile
+        ? [30, 30, 30, 29, 28, 27, 27, 28][i]
+        : back
+          ? [28, 29, 30, 30, 29, 27, 26, 26][i]
+          : [30, 30, 29, 28, 26, 25, 26, 28][i];
+    const spread = n * (profile ? 0 : diag ? 1 : 3);
+    const hip = X + spread,
+      foot = X + spread + r(stride * (diag ? 0.83 : u));
+    const knee = hip + r(bend * u);
+    const kneeY = idle ? 25 : Math.min(ankle - 2, y + 15 + (back ? -1 : 1) * r(bend * v * 0.4));
+    for (const [color, width] of [
+      ['K', 5],
+      [far ? 'B' : 'c', 3],
+    ]) {
+      line(hip, y + 12, knee, kneeY, color, width);
+      line(knee, kneeY, foot, ankle - 2, color, width);
+    }
+    const boot =
+      back && !idle && i >= 4 && i <= 6
+        ? ['.KKK.', 'KLLLK', 'KBBBK', 'KBBBK', '.KKK.']
+        : side
+          ? ['.KKK..', 'KLLLK.', 'KBBLLK', 'KKKKKK']
+          : ['.KKK.', 'KLLLK', 'KBBBK', 'KKKKK'];
+    shape(foot - 2, ankle - boot.length + 1, far ? boot.map((row) => row.replaceAll('L', 'B')) : boot);
   }
   function tool(x, h) {
     const a = Math.min(27, Math.max(25, x + 4));
@@ -324,16 +502,21 @@ function pose(d, dir, f, idle = false) {
   }
   let toolPosition;
   function arm(n) {
-    const i = (f + (n === 1 ? 0 : 4)) % 8,
-      a = idle ? 0 : [-4, -3, 0, 3, 4, 3, 0, -3][i];
-    const x = X + n * (profile ? 2 : 5),
-      h = y + 12 - r(Math.abs(a) * 0.5) + r(z * v * a * 0.35),
-      hand = x + r(a * u);
-    line(x, y + 9, hand, h, 'K', 5);
-    line(x, y + 9, hand, h, n === 1 && profile ? 'c' : 'C', 3);
+    const i = phase(n),
+      swing = idle ? 0 : [-4, -3, -1, 2, 4, 3, 1, -2][i];
+    const x = X + n * (profile ? 2 : diag ? 4 : 5);
+    const hand = x + r(swing * (diag ? 0.88 : u)) + n * (idle ? 0 : r(Math.abs(swing) * v * 0.42));
+    const h = y + 12 + (idle ? 0 : r(swing * z * v * 0.52) - r(Math.abs(swing) * 0.35));
+    const elbow = x + r(swing * u * 0.55) - side;
+    for (const [c, w] of [
+      ['K', 5],
+      [n === 1 && side ? 'c' : 'C', 3],
+    ]) {
+      line(x, y + 8, elbow, y + 11, c, w);
+      line(elbow, y + 11, hand, h, c, w);
+    }
     if (n === 1) toolPosition = [hand, h];
-    blob(hand - 2, h - 1, 5, 5, metal ? 'Z' : 'L');
-    box(hand - 1, h, 2, 1, metal ? 'I' : 'S');
+    shape(hand - 2, h - 1, ['.KKK.', metal ? 'KIIIK' : 'KLLLK', metal ? 'KZZZK' : 'KLBBK', '.KKK.']);
   }
   function baggage() {
     if (d.accessory === 'wings') {
@@ -344,15 +527,15 @@ function pose(d, dir, f, idle = false) {
       }
     }
     if (d.accessory === 'cape') {
-      shape(X - 7 - side * 3, y + 8, [
+      shape(X - 7 - side * 3, y + 7, [
         '.KKKKKKKKKKKKK.',
         'KAAAAAAAAAAAAAK',
         'KA3AAAAAAAAAaAK',
         'KAA3AAAAAAAAaaK',
         'KAAAAAAAaAAAaaK',
         'KAAaAAAAaaAAaaK',
-        'KAaaAAAaaaAAaaK',
-        'KaaaaaaaaaaaaaK',
+
+        idle || f % 4 < 2 ? 'KaaaaaaaaaaaaaK' : 'KaaaKKaaaaKKaaK',
         'KKKKKKKKKKKKKKK',
       ]);
     }
@@ -369,46 +552,54 @@ function pose(d, dir, f, idle = false) {
     baggage();
   }
   if (profile || diag) arm(1);
-  leg(-1);
   leg(1);
-  blob(X - 6, y + 6, 13, 10, 'C');
-  box(X - 4, y + 9, 9, 6, 'C');
-  box(X - 4, y + 10, 2, 4, '2');
-  box(X + 4, y + 9, 1, 6, 'c');
+  leg(-1);
+  // Leave a full row between the hem and an extended boot.
+  shape(X - 5, y + 6, [
+    '..KKKKKKK..',
+    '.KCCCCCCCK.',
+    'KCCCCCCCCcK',
+    'KC2CCCCCCcK',
+    'KC2CCCCCCcK',
+    'KCCCCCCCCcK',
+    'KBBBBBBBBBK',
+    'KcccccccccK',
+    '.KKKKKKKKK.',
+  ]);
   if (robe) {
-    box(X - 6, y + 14, 13, 3, 'K');
-    box(X - 5, y + 14, 11, 2, 'C');
-    box(X - 4, y + 15, 9, 1, 'A');
+    shape(X - 6, y + 13, ['KCCCCCCCCCCCK', 'KAAAAAAAAAAAK', 'KKKKKKKKKKKKK']);
   }
   if (metal) {
-    box(X - 4, y + 10, 9, 1, '2');
-    box(X - 3, y + 12, 7, 1, 'c');
+    box(X - 4, y + 9, 9, 1, '2');
+    box(X - 3, y + 11, 7, 1, 'c');
   }
-  if (d.outfit === 'overalls') for (let i of [-3, 3]) box(X + i, y + 8, 1, 6, 'A');
-  if (['jacket', 'pilot', 'pirate'].includes(d.outfit)) box(X + 2 * side, y + 9, 1, 5, 'K');
-  if (d.outfit === 'ranger' || d.outfit === 'pirate') line(X - 4, y + 9, X + 4, y + 14, 'L', 2);
-  box(X - 5, y + 13, 11, 2, 'B');
+  if (d.outfit === 'overalls') for (const i of [-3, 3]) box(X + i, y + 8, 1, 4, 'A');
+  if (!back && ['jacket', 'pilot', 'pirate'].includes(d.outfit)) box(X + 2 * side, y + 9, 1, 3, 'K');
+  if (d.outfit === 'ranger' || d.outfit === 'pirate') line(X - 4, y + 8, X + 4, y + 12, 'L', 2);
   if (!back) {
-    box(X - 1 + side * 3, y + 13, 3, 2, 'G');
-    px(X + side * 3, y + 13, d.seed & 16 ? 'A' : 'W');
+    box(X - 1 + side * 3, y + 12, 3, 2, 'G');
+    px(X + side * 3, y + 12, d.seed & 16 ? 'A' : 'W');
   }
-  if (back) {
-    baggage();
-    tail();
-  }
+  if (back) baggage();
   if (!side) arm(1);
   arm(-1);
-  if (d.accessory === 'scarf' || d.accessory === 'bandana' || d.accessory === 'collar') {
-    if (d.accessory === 'scarf') {
-      const ax = X - 9 - side * 3,
-        ay = y + 9 + [1, 0, -1, 0][f % 4];
-      line(X - 3, y + 8, ax, ay, 'K', 5);
-      line(X - 3, y + 8, ax, ay, 'A', 3);
-      box(ax - 1, ay - 1, 1, 3, '3');
+  if (back) tail();
+  if (['scarf', 'bandana', 'collar'].includes(d.accessory)) {
+    if (d.accessory === 'scarf' && (side || back)) {
+      const flap = idle ? 0 : [0, 1, 1, 0][f % 4];
+      if (side) {
+        shape(2, y + 4 + flap, ['KKK.......', 'K33KKKKKKK', '.KAA333AAA', '..KKaaaKKK', '....KKK...']);
+      } else {
+        shape(X + 1, y + 7, ['KKKKK..', 'K33AAKK', '.KaAAAK', '..KKaaK', '....KK.']);
+      }
     }
-    blob(X - 7, y + 5, 15, 5, 'A');
-    box(X - 5, y + 7, 10, 1, '3');
-    box(X + 2, y + 8, 3, 1, 'a');
+    shape(X - 6, y + 5, [
+      '.KKKKKKKKKKK.',
+      'K333AAAAAAAaK',
+      'KAAAAAAAaaaaK',
+      '.KaaaaaaaaaK.',
+      '..KKKKKKKKK..',
+    ]);
   }
   const wide = d.seed % 3 === 1 ? 1 : 0,
     w = 17 + 2 * wide;
@@ -421,91 +612,96 @@ function pose(d, dir, f, idle = false) {
       line(k - i * 2, y + 3, k + i * 2, y - 1, 'K', 4);
       line(k - i * 2, y + 3, k + i * 2, y, 'S', 2);
     }
-  if ((animal && sp !== 'bird') || sp === 'demon') {
-    for (let n of [-1, 1]) {
-      const x = q + n * (profile ? 5 : 6);
-      if (['panda', 'bear', 'mouse', 'frog'].includes(sp)) {
-        blob(x - 4, y - 7, 8, 8, sp === 'panda' ? 'K' : 'S');
-        oval(x - 2, y - 5, 4, 4, sp === 'panda' ? 'B' : '1');
-      } else if (sp === 'rabbit') {
-        blob(x - 2, y - 9, 5, 10, 'S');
-        box(x - 1, y - 7, 2, 6, 'L');
-      } else {
-        for (let j = 0; j < 7; j++) {
-          const a = x - (n === 1 ? j : 1);
-          box(a, y - 8 + j, j + 2, 1, 'K');
-          if (j > 0) box(a + 1, y - 8 + j, j, 1, sp === 'demon' || sp === 'dragon' ? 'G' : 'S');
-          if (j > 2) px(x - n, y - 8 + j, 'L');
+  const faceX = q + (profile ? 5 : diag ? 2 : 0);
+  if (sp === 'fox') {
+    foxHead(q, y, back, profile, diag, blink, shape, box);
+  } else {
+    if ((animal && sp !== 'bird') || sp === 'demon') {
+      for (let n of [-1, 1]) {
+        const x = q + n * (profile ? 5 : 6);
+        if (['panda', 'bear', 'mouse', 'frog'].includes(sp)) {
+          blob(x - 4, y - 7, 8, 8, sp === 'panda' ? 'K' : 'S');
+          oval(x - 2, y - 5, 4, 4, sp === 'panda' ? 'B' : '1');
+        } else if (sp === 'rabbit') {
+          blob(x - 2, y - 9, 5, 10, 'S');
+          box(x - 1, y - 7, 2, 6, 'L');
+        } else {
+          for (let j = 0; j < 7; j++) {
+            const a = x - (n === 1 ? j : 1);
+            box(a, y - 8 + j, j + 2, 1, 'K');
+            if (j > 0) box(a + 1, y - 8 + j, j, 1, sp === 'demon' || sp === 'dragon' ? 'G' : 'S');
+            if (j > 2) px(x - n, y - 8 + j, 'L');
+          }
         }
       }
     }
-  }
-  const crown = human && d.hair !== 'bald',
-    face = sp === 'skeleton' ? 'W' : sp === 'panda' ? 'W' : 'S';
-  const left = q - 8 - wide;
-  if (sp === 'robot') {
-    box(left, y - 5, w, 12, 'K');
-    box(left + 1, y - 4, w - 2, 10, 'S');
-    box(left + 2, y - 4, w - 5, 1, '1');
-    line(q, y - 5, q, y - 8, 'K');
-    box(q - 1, y - 9, 3, 2, 'A');
-    box(left - 1, y, 2, 4, 'Z');
-  } else {
-    blob(left, y - 5, w, 13, face);
-    box(q - 4, y - 4, 8, 1, '1');
-    if (sp === 'fox' || sp === 'wolf') shape(q - 3, y - 3, ['1SSSSS1', '.1SSS1.']);
-    box(q - 4, y + 6, 9, 1, sp === 'panda' ? 'W' : 's');
-  }
-  if (crown) {
-    if (back) {
-      blob(left, y - 5, w, 13, 'H');
-      box(q - 4, y - 4, 7, 1, '4');
-      box(q - 5, y + 5, 10, 1, 'h');
+    const crown = human && d.hair !== 'bald',
+      face = sp === 'skeleton' ? 'W' : sp === 'panda' ? 'W' : 'S';
+    const left = q - 8 - wide;
+    if (sp === 'robot') {
+      box(left, y - 5, w, 12, 'K');
+      box(left + 1, y - 4, w - 2, 10, 'S');
+      box(left + 2, y - 4, w - 5, 1, '1');
+      line(q, y - 5, q, y - 8, 'K');
+      box(q - 1, y - 9, 3, 2, 'A');
+      box(left - 1, y, 2, 4, 'Z');
     } else {
-      box(q - 6, y - 4, 13, 4, 'H');
-      box(q - 7, y - 2, 3, 7, 'H');
-      for (let j = 0; j < 4; j++) box(q - 6 + j * 3, y - 1, 2, ((d.seed >> j) % 3) + 1, 'H');
-      if (!side) box(q + 5, y - 2, 2, 6, 'H');
-      if (d.hair === 'spiky')
-        for (let i = 0; i < 3; i++) shape(q - 6 + i * 4, y - 7, ['..K.', '.KHK', 'KHHK', 'HHHH']);
-      if (d.hair === 'bob') box(q - 8, y + 1, 3, 5, 'H');
-      box(q - 4, y - 3, 5, 1, '4');
+      blob(left, y - 5, w, 13, face);
+      box(q - 4, y - 4, 8, 1, '1');
+      if (sp === 'wolf') shape(q - 3, y - 3, ['1SSSSS1', '.1SSS1.']);
+      box(q - 4, y + 6, 9, 1, sp === 'panda' ? 'W' : 's');
     }
-  }
-  if (!back && !human && sp !== 'robot' && sp !== 'skeleton') {
-    const k = q + side * 3;
-    if (d.seed % 4 === 1) shape(k - 2, y - 3, ['1...1', '.1.1.', '..1..']);
-    if (d.seed % 4 === 2) shape(k - 2, y - 3, ['ss.ss', '.s.s.']);
-    if (d.seed % 4 === 3) shape(k - 1, y - 3, ['.1.', '111', '.1.']);
-  }
-  const faceX = q + (profile ? 5 : diag ? 2 : 0);
-  if (!back) {
-    if (profile && animal) blob(q + 5, y + 2, 6, 5, 'W');
-    if (['fox', 'wolf', 'cat', 'raccoon', 'mouse', 'rabbit', 'bear', 'panda'].includes(sp)) {
-      oval(faceX - (profile ? 2 : 5), y + 3, profile ? 7 : 11, 4, 'W');
-      box(faceX + side, y + 4, 2, 1, 'K');
-    }
-    if (sp === 'robot') blob(faceX - (profile ? 4 : 6), y, profile ? 7 : 13, 6, 'K');
-    if (sp === 'bird') shape(faceX - 1, y + 3, ['GGG', 'KGG', '.K.']);
-    if (sp === 'dwarf' || d.outfit === 'ninja') {
-      oval(faceX - 5, y + 3, 11, 6, sp === 'dwarf' ? 'H' : 'c');
-      box(faceX - 1, y + 4, 3, 1, sp === 'dwarf' ? 'h' : 'K');
-    }
-    if (sp === 'skeleton') box(faceX - 2, y + 5, 5, 1, 'K');
-    for (const n of profile ? [-1] : [-1, 1]) {
-      let ex = faceX + (profile ? -1 : n * 4);
-      if (sp === 'panda' || sp === 'raccoon') oval(ex - 2, eye - 2, 5, 5, 'B');
-      if (sp === 'skeleton') oval(ex - 1, eye - 2, 4, 5, 'K');
-      if (blink) box(ex - 1, eye, 3, 1, 'K');
-      else {
-        box(ex - 1, eye - 1, 2, 3, sp === 'robot' ? 'A' : 'K');
-        px(ex - 1, eye - 1, 'I');
+    if (crown) {
+      if (back) {
+        blob(left, y - 5, w, 13, 'H');
+        box(q - 4, y - 4, 7, 1, '4');
+        box(q - 5, y + 5, 10, 1, 'h');
+      } else {
+        box(q - 6, y - 4, 13, 4, 'H');
+        box(q - 7, y - 2, 3, 7, 'H');
+        for (let j = 0; j < 4; j++) box(q - 6 + j * 3, y - 1, 2, ((d.seed >> j) % 3) + 1, 'H');
+        if (!side) box(q + 5, y - 2, 2, 6, 'H');
+        if (d.hair === 'spiky')
+          for (let i = 0; i < 3; i++) shape(q - 6 + i * 4, y - 7, ['..K.', '.KHK', 'KHHK', 'HHHH']);
+        if (d.hair === 'bob') box(q - 8, y + 1, 3, 5, 'H');
+        box(q - 4, y - 3, 5, 1, '4');
       }
-      if (d.seed & 1 && sp !== 'robot') box(ex - 1, eye - 2, 2, 1, 's');
     }
-  } else if (!human) {
-    box(q - 4, y + 4, 9, 2, 's');
-    box(q - 2, y + 3, 5, 1, 's');
+    if (!back && !human && sp !== 'robot' && sp !== 'skeleton') {
+      const k = q + side * 3;
+      if (d.seed % 4 === 1) shape(k - 2, y - 3, ['1...1', '.1.1.', '..1..']);
+      if (d.seed % 4 === 2) shape(k - 2, y - 3, ['ss.ss', '.s.s.']);
+      if (d.seed % 4 === 3) shape(k - 1, y - 3, ['.1.', '111', '.1.']);
+    }
+
+    if (!back) {
+      if (profile && animal) blob(q + 5, y + 2, 6, 5, 'W');
+      if (['wolf', 'cat', 'raccoon', 'mouse', 'rabbit', 'bear', 'panda'].includes(sp)) {
+        oval(faceX - (profile ? 2 : 5), y + 3, profile ? 7 : 11, 4, 'W');
+        box(faceX + side, y + 4, 2, 1, 'K');
+      }
+      if (sp === 'robot') blob(faceX - (profile ? 4 : 6), y, profile ? 7 : 13, 6, 'K');
+      if (sp === 'bird') shape(faceX - 1, y + 3, ['GGG', 'KGG', '.K.']);
+      if (sp === 'dwarf' || d.outfit === 'ninja') {
+        oval(faceX - 5, y + 3, 11, 6, sp === 'dwarf' ? 'H' : 'c');
+        box(faceX - 1, y + 4, 3, 1, sp === 'dwarf' ? 'h' : 'K');
+      }
+      if (sp === 'skeleton') box(faceX - 2, y + 5, 5, 1, 'K');
+      for (const n of profile ? [-1] : [-1, 1]) {
+        let ex = faceX + (profile ? -1 : n * 4);
+        if (sp === 'panda' || sp === 'raccoon') oval(ex - 2, eye - 2, 5, 5, 'B');
+        if (sp === 'skeleton') oval(ex - 1, eye - 2, 4, 5, 'K');
+        if (blink) box(ex - 1, eye, 3, 1, 'K');
+        else {
+          box(ex - 1, eye - 1, 2, 3, sp === 'robot' ? 'A' : 'K');
+          px(ex - 1, eye - 1, 'I');
+        }
+        if (d.seed & 1 && sp !== 'robot') box(ex - 1, eye - 2, 2, 1, 's');
+      }
+    } else if (!human) {
+      box(q - 4, y + 4, 9, 2, 's');
+      box(q - 2, y + 3, 5, 1, 's');
+    }
   }
   if (d.hat === 'horns')
     for (const n of [-1, 1]) shape(q + n * 7 - 1, y - 8, ['.K.', 'KGK', 'KGK', 'KGG', 'KKK']);
@@ -563,7 +759,7 @@ function pose(d, dir, f, idle = false) {
   if (human && d.hair === 'ponytail') blob(q - 10, y - 5, 5, 8, 'H');
   if (toolPosition && gear !== 'none') {
     const [x, h] = toolPosition;
-    const grip = Math.max(x, 22);
+    const grip = Math.min(24, Math.max(x, 22));
     line(x, h + 1, grip + 3, h + 1, 'K', 3);
     line(x, h + 1, grip + 3, h + 1, 'L');
     tool(grip, h);
