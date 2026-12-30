@@ -1,12 +1,14 @@
 # Pixelwerkstatt
 
-Eine lokale Mac-App für animierte Spielfiguren. Beschreibe eine Figur auf Deutsch und probiere sie in acht Richtungen aus. Die Werkstatt erzeugt 32 × 32 Pixel große Einzelbilder und exportiert transparente PNG-Sprite-Sheets.
+**Deutsch** · [English](README.en.md) · [![Pixelwerkstatt CI](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml)
+
+Eine lokale Mac-App für animierte Spielfiguren. Beschreibe eine Figur auf Deutsch oder Englisch und probiere sie in acht Richtungen aus. Die Werkstatt erzeugt 32 × 32 Pixel große Einzelbilder und exportiert transparente PNG-Sprite-Sheets.
 
 ![Die native Mac-Oberfläche mit der Beispielfigur Fino](docs/werkstatt.png)
 
 ## Start
 
-Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 mit dem macOS-26-SDK. Aktiviere für die Generierung Apple Intelligence in den Systemeinstellungen und warte, bis das lokale Modell bereit ist.
+Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 oder neuer mit dem macOS-26-SDK. Aktiviere für die Generierung Apple Intelligence in den Systemeinstellungen und warte, bis das lokale Modell bereit ist.
 
 Öffne das Terminal im Projektordner und führe die folgenden Befehle aus.
 
@@ -17,6 +19,12 @@ open build/Pixelwerkstatt.app
 
 Das Skript kompiliert die SwiftUI-App, kopiert den Pixelrenderer und die Hintergründe und signiert die App lokal. Es lädt keine Pakete herunter. Du brauchst keinen API-Schlüssel. Wenn du nur `Sources/index.html` im Browser öffnest, kannst du die Beispielfigur bearbeiten und exportieren. Die KI und der gespeicherte Verlauf stehen in der Mac-App zur Verfügung.
 
+## Sprache wählen
+
+Die App folgt der Sprache von macOS. Unter **Systemeinstellungen → Allgemein → Sprache & Region → Apps** kannst du für Pixelwerkstatt Deutsch oder Englisch festlegen. Starte die App anschließend neu. Deine gespeicherten Beschreibungen bleiben in der ursprünglichen Sprache.
+
+Die Browser-Demo übernimmt die Browsersprache. Oben kannst du während der Bearbeitung zwischen Deutsch und Englisch wechseln.
+
 ## Deine erste Figur
 
 > Eine Katzenhexe mit schwarzem Fell, lila Robe, blauem Umhang und goldenem Zauberstab
@@ -25,6 +33,12 @@ Das Skript kompiliert die SwiftUI-App, kopiert den Pixelrenderer und die Hinterg
 2. Wähle **Laufen** oder **Stehen**. Klicke neben der Wiedergabe auf die aktuelle Richtung, um alle acht Ansichten zu sehen. Mit Fokus auf der Vorschau kannst du auch die Pfeiltasten oder WASD verwenden. Halte zwei Tasten für Diagonalen.
 3. Klicke in der Bildleiste auf eine Pose und wähle das Stiftsymbol in der Werkzeugleiste. Der Stift verändert einzelne Pixel des ausgewählten Bildes. Änderungen an der Farbpalette gelten für die gesamte Figur.
 4. Öffne oben rechts das Exportmenü und wähle das gewünschte PNG-Format.
+
+## Acht Laufrichtungen
+
+Der Fuchs läuft in dieser Vorschau nacheinander in alle acht Richtungen. Der Pfeil zeigt die aktuelle Richtung. Wiese, Pfeil und Schatten sind nur in der Vorschau zu sehen. Beim PNG-Export bleibt der Hintergrund transparent.
+
+![Fino läuft abwechselnd in alle acht Richtungen](docs/richtungen.gif)
 
 ## Darstellung
 
@@ -35,8 +49,6 @@ Beim Start erscheint der Pixelfuchs für rund 1,2 Sekunden in der Vorschau. Ein 
 Die Seitenleiste und die schwebenden Bedienelemente nutzen das native Liquid Glass von macOS. Die Systemeinstellungen für reduzierte Transparenz und Bewegung werden berücksichtigt. Über das Fotosymbol wechselst du zwischen Bergsee, Abendrot und einem Transparenzraster. Die Ansicht beeinflusst nur die Vorschau.
 
 ![Abendrot im dunklen Erscheinungsbild](docs/abendrot.png)
-
-![Laufanimationen in acht Richtungen](docs/richtungen.gif)
 
 ## Import ins Spiel
 
@@ -57,7 +69,7 @@ Die Reihenfolge der Richtungen von oben nach unten ist **S, SW, W, NW, N, NO, O,
 - `Sources/pixels.js` gleicht explizite Wünsche mit dem Entwurf ab, kombiniert Pixelformen und berechnet die Bewegungsphasen. Alle 128 Bilder basieren auf demselben Entwurf. Westliche Ansichten werden gespiegelt, wodurch Gegenstände die Seite wechseln können.
 - `Sources/App.swift`, `Sources/Library.swift` und `Sources/Stage.swift` bilden die native SwiftUI-Oberfläche. `Sources/Studio.swift` steuert Bearbeitung, KI und den lokalen Verlauf.
 - `Sources/Renderer.swift` führt den gemeinsamen Pixelcode mit JavaScriptCore aus und schreibt die PNGs. Die Mac-App benötigt keine WebView.
-- `Sources/index.html` und `Sources/studio.js` bilden weiterhin die eigenständige Browser-Demo mit dem bisherigen Design.
+- `Sources/index.html` und `Sources/studio.js` bilden weiterhin die eigenständige Browser-Demo mit Sprachwahl.
 
 Die Werkstatt ist für zweibeinige Charaktere mit 18 Grundtypen und einer festen Auswahl an Ausrüstung ausgelegt. Unbekannte Formen und Gegenstände werden angenähert. Besonders gut funktionieren kurze Beschreibungen mit einem klaren Motiv und einem Gegenstand.
 
@@ -65,10 +77,19 @@ Die Werkstatt ist für zweibeinige Charaktere mit 18 Grundtypen und einer festen
 
 Die App sendet keine Prompts an einen externen Dienst. Sie speichert die letzten zwölf Entwürfe einschließlich Prompts, Farbpaletten und Pixeländerungen in `~/Library/Application Support/Pixelwerkstatt/figuren.json`. Ältere Entwürfe fallen aus dem Verlauf. Exportiere wichtige Figuren rechtzeitig. Die PNG-Dateien enthalten nur die gezeichneten Bilder.
 
-## Tests
+## Tests und GitHub Actions
 
 Mit Node.js 22 oder neuer kannst du unabhängig von der Mac-App die Farberkennung sowie Bildanzahl, Rastergröße, Paletten und Bewegungsphasen aller 18 Grundtypen prüfen.
 
 ```bash
 node tests/renderer.cjs
 ```
+
+Auf dem Mac prüfst du anschließend die gebaute App, beide Sprachen, die Zeichenwerkzeuge, den Verlauf und den PNG-Export mit temporären Beispieldaten.
+
+```bash
+./build.sh
+./tests/macos.sh
+```
+
+[GitHub Actions](https://github.com/Marcel0365/Pixelwerkstatt/actions/workflows/ci.yml) führt die Prüfungen bei Pushes auf `main` und Pull Requests gegen `main` aus. Du kannst den Workflow auch manuell starten. Nach einem erfolgreichen Mac-Build auf `main` findest du die ZIP-Datei für Apple Silicon 14 Tage lang unter **Artifacts** im jeweiligen Lauf. Die Entwicklungsversion ist lokal signiert und wurde von Apple nicht notarisiert.
