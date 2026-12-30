@@ -11,6 +11,16 @@ import ImageIO
     precondition(Direction.southeast.title == (english ? "Southeast" : "Südosten"))
     precondition(Direction.northeast.short == (english ? "NE" : "NO"))
     precondition(Studio.sample.hasPrefix(english ? "An orange fox" : "Ein oranger Fuchs"))
+    // Synthetic patches exercise top-left image coordinates without committing a real portrait.
+    var samples = Array(repeating: String(repeating: "s", count: 32), count: 32)
+    for y in 0..<6 { samples[y] = String(repeating: "h", count: 32) }
+    for y in 24..<32 { samples[y] = String(repeating: "c", count: 32) }
+    let image = Renderer.image(
+      [[samples], [Array(repeating: String(repeating: "c", count: 32), count: 32)]],
+      palette: ["s": "#dfb987", "h": "#362519", "c": "#3576ce"])!
+    let photo = try PhotoReference.sample(
+      image, left: CGPoint(x: 9, y: 13), right: CGPoint(x: 23, y: 13), width: 32)
+    precondition(photo.skin == "#dfb987" && photo.hair == "#362519" && photo.shirt == "#3576ce")
     let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     let history = root.appending(path: "figuren.json")

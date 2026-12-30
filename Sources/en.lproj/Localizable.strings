@@ -75,3 +75,7 @@
 "Die lokale KI konnte die Figur nicht erstellen. Prüfe Apple Intelligence oder versuche eine kürzere Beschreibung." = "Could not generate the character. Check Apple Intelligence or try a shorter prompt.";
 "PNG konnte nicht gespeichert werden." = "Could not save the PNG.";
 "Du gestaltest originelle Spielfiguren für ein Pixel-Rollenspiel. Übertrage die Beschreibung präzise in die vorgegebenen Merkmale. Farben immer dem richtigen Gegenstand zuordnen. Wähle fehlende Merkmale kreativ, stimmig und kontrastreich. Verwende die nächstliegende verfügbare Form für Sonderwünsche. Erzeuge nur das Design." = "Design an original pixel RPG character. Match the description precisely to the available features. Assign colors to the correct items. Choose coherent, creative details with good contrast for unspecified features. Use the closest available shape for unusual requests. Return only the design.";
+"Das Bild lässt sich nicht öffnen. Wähle ein JPEG, PNG oder HEIC." = "Cannot open this image. Choose a JPEG, PNG or HEIC file.";
+"Kein Gesicht erkannt. Versuche ein helles Foto mit Blick zur Kamera." = "No face detected. Try a well-lit photo facing the camera.";
+"Mehrere Gesichter erkannt. Schneide das Bild auf eine Person zu." = "Multiple faces detected. Crop the photo to one person.";
+"Die Fotoanalyse ist fehlgeschlagen. Versuche ein anderes Bild." = "Could not analyze the photo. Try another image.";

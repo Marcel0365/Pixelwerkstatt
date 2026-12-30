@@ -17,7 +17,7 @@ mkdir -p "$bundle/MacOS"
 cp "$app/Contents/Info.plist" "$bundle/"
 cp -R "$app/Contents/Resources" "$bundle/"
 xcrun swiftc -swift-version 6 -module-cache-path build/modules -target arm64-apple-macos26.0 \
-  Sources/{Design,Renderer,Studio}.swift tests/Smoke.swift -o "$bundle/MacOS/Pixelwerkstatt"
+  Sources/{Design,Renderer,Studio,Photo}.swift tests/Smoke.swift -o "$bundle/MacOS/Pixelwerkstatt"
 for language in de en; do
   "$bundle/MacOS/Pixelwerkstatt" -AppleLanguages "($language)" "$language"
 done
