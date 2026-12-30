@@ -1,152 +1,156 @@
-import AppKit
-import FoundationModels
-import UniformTypeIdentifiers
-import WebKit
+import SwiftUI
 
-@MainActor
-final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
-  private var busy = false
-  private let history = URL.applicationSupportDirectory
-    .appending(path: "Pixelwerkstatt", directoryHint: .isDirectory)
-    .appending(path: "figuren.json")
-
-  func userContentController(
-    _ controller: WKUserContentController,
-    didReceive message: WKScriptMessage,
-    replyHandler: @escaping @MainActor (Any?, String?) -> Void
-  ) {
-    guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
-      let args = message.body as? [String: String]
-    else {
-      replyHandler(nil, "Unzulässige Anfrage")
-      return
+@main struct Pixelwerkstatt: App {
+  @State private var studio = Studio()
+  var body: some Scene {
+    Window("Pixelwerkstatt", id: "werkstatt") {
+      Workbench(studio: studio)
+        .frame(minWidth: 900, minHeight: 620)
     }
-    do {
-      switch args["action"] {
-      case "status":
-        if case .available = SystemLanguageModel.default.availability {
-          replyHandler("available", nil)
-        } else {
-          replyHandler("unavailable", nil)
-        }
-      case "design":
-        guard !busy, let prompt = args["prompt"], !prompt.isEmpty, prompt.count <= 500 else {
-          replyHandler(nil, "Ungültige Beschreibung")
-          return
-        }
-        busy = true
-        Task {
-          defer { busy = false }
-          do { replyHandler(try await design(prompt), nil) } catch {
-            replyHandler(nil, "Keine Antwort des lokalen Modells")
-          }
-        }
-      case "load":
-        if !FileManager.default.fileExists(atPath: history.path) {
-          replyHandler("[]", nil)
-        } else {
-          replyHandler(try String(contentsOf: history, encoding: .utf8), nil)
-        }
-      case "store":
-        guard let text = args["data"], text.utf8.count <= 4_000_000 else {
-          replyHandler(nil, "Verlauf zu groß")
-          return
-        }
-        try FileManager.default.createDirectory(
-          at: history.deletingLastPathComponent(),
-          withIntermediateDirectories: true)
-        try Data(text.utf8).write(to: history, options: .atomic)
-        replyHandler("ok", nil)
-      case "save":
-        guard let name = args["name"], let data = args["data"],
-          let png = Data(base64Encoded: data),
-          png.starts(with: [137, 80, 78, 71, 13, 10, 26, 10])
-        else {
-          replyHandler(nil, "Ungültiges PNG")
-          return
-        }
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = (name as NSString).lastPathComponent
-        panel.canCreateDirectories = true
-        panel.begin { result in
-          guard result == .OK, let url = panel.url else {
-            replyHandler("cancel", nil)
-            return
-          }
-          do {
-            try png.write(to: url, options: .atomic)
-            replyHandler("ok", nil)
-          } catch { replyHandler(nil, "Schreiben fehlgeschlagen") }
-        }
-      default:
-        replyHandler(nil, "Unbekannte Anfrage")
+    .defaultSize(width: 1160, height: 775)
+    .windowResizability(.contentMinSize)
+    .commands {
+      SidebarCommands()
+      CommandMenu("Animation") {
+        Button(studio.playing ? "Pause" : "Abspielen") { studio.togglePlayback() }
+          .keyboardShortcut("p", modifiers: [.command])
+        Button("Voriges Bild") { studio.step(studio.frame - 1) }.keyboardShortcut("[")
+        Button("Nächstes Bild") { studio.step(studio.frame + 1) }.keyboardShortcut("]")
+        Divider()
+        Button("Pixeländerung rückgängig") { studio.undo() }.disabled(!studio.canUndo)
       }
-    } catch { replyHandler(nil, "Dateizugriff fehlgeschlagen") }
+    }
   }
 }
 
-@MainActor
-final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
-  private var window: NSWindow?
-  func applicationDidFinishLaunching(_ notification: Notification) {
-    let bar = NSMenu()
-    for (title, actions) in [
-      ("Pixelwerkstatt", [("Beenden", "terminate:", "q")]),
-      (
-        "Bearbeiten",
-        [
-          ("Widerrufen", "undo:", "z"), ("Ausschneiden", "cut:", "x"),
-          ("Kopieren", "copy:", "c"), ("Einsetzen", "paste:", "v"),
-          ("Alles auswählen", "selectAll:", "a"),
+struct Workbench: View {
+  @Bindable var studio: Studio
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var phase
+  @State private var visibility = NavigationSplitViewVisibility.all
+  @State private var keys = Set<String>()
+  @FocusState private var focus: Focus?
+  enum Focus { case prompt, stage }
+  var body: some View {
+    NavigationSplitView(columnVisibility: $visibility) {
+      Library(studio: studio, focus: $focus)
+        .navigationSplitViewColumnWidth(min: 255, ideal: 286, max: 365)
+    } detail: {
+      VStack(spacing: 0) {
+        Stage(studio: studio)
+          .contentShape(Rectangle())
+          .simultaneousGesture(TapGesture().onEnded { focus = .stage })
+          .backgroundExtensionEffect()
+          .ignoresSafeArea(edges: .top)
+        Timeline(studio: studio)
+      }
+      .focusable().focusEffectDisabled().focused($focus, equals: .stage)
+      .onKeyPress(phases: [.down, .up]) { key in
+        guard !key.modifiers.contains(.command), !key.modifiers.contains(.option) else {
+          return .ignored
+        }
+        let bindings: [KeyEquivalent: String] = [
+          .upArrow: "w", .downArrow: "s", .leftArrow: "a", .rightArrow: "d", "a": "a", "w": "w",
+          "s": "s", "d": "d",
         ]
-      ),
-      ("Fenster", [("Minimieren", "miniaturize:", "m"), ("Schließen", "performClose:", "w")]),
-    ] {
-      let menu = NSMenu(title: title)
-      bar.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = menu
-      for (name, action, key) in actions {
-        menu.addItem(withTitle: name, action: NSSelectorFromString(action), keyEquivalent: key)
+        if key.key == .space {
+          if key.phase == .down { studio.togglePlayback() }
+          return .handled
+        }
+        guard let token = bindings[key.key] else { return .ignored }
+        if key.phase == .up {
+          keys.remove(token)
+          return .handled
+        }
+        keys.insert(token)
+        let x = (keys.contains("d") ? 1 : 0) - (keys.contains("a") ? 1 : 0)
+        let y = (keys.contains("s") ? 1 : 0) - (keys.contains("w") ? 1 : 0)
+        let grid: [Direction?] = [
+          .northwest, .north, .northeast, .west, nil, .east, .southwest, .south, .southeast,
+        ]
+        if let d = grid[(y + 1) * 3 + x + 1] { studio.turn(d) }
+        return .handled
+      }
+      .navigationTitle(studio.figure?.d.name ?? "Pixelwerkstatt")
+      .navigationSubtitle("32 × 32 Pixel")
+      .toolbarBackground(.hidden, for: .windowToolbar)
+      .toolbar {
+        ToolbarItem(placement: .principal) {
+          Picker("Animation", selection: Binding(get: { studio.mode }, set: studio.changeMode)) {
+            Text("Laufen").tag(0)
+            Text("Stehen").tag(1)
+          }.pickerStyle(.segmented).labelsHidden().frame(width: 166)
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+          Button("Rückgängig", systemImage: "arrow.uturn.backward", action: studio.undo)
+            .disabled(!studio.canUndo).help("Letzte Pixel- oder Farbänderung rückgängig machen")
+          Button(
+            studio.editing ? "Fertig" : "Zeichnen",
+            systemImage: studio.editing ? "checkmark" : "pencil.tip"
+          ) {
+            studio.toggleEdit()
+            if studio.editing { visibility = .all }
+            focus = .stage
+          }.help(studio.editing ? "Zeichnen beenden" : "Einzelbild zeichnen")
+          Menu("Hintergrund", systemImage: "photo.on.rectangle") {
+            Picker("Hintergrund", selection: $studio.scene) {
+              ForEach(Scenery.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+            }
+          }.disabled(studio.editing).help("Hintergrund der Vorschau")
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+          Menu {
+            Section("PNG exportieren") {
+              ForEach(Export.allCases, id: \.self) { kind in
+                Button("\(kind.rawValue) · \(kind.size)") { studio.save(kind) }
+              }
+            }
+          } label: {
+            Label("Exportieren", systemImage: "square.and.arrow.up")
+          }
+          .help("Als transparente PNG-Datei exportieren")
+        }
       }
     }
-    NSApp.mainMenu = bar
-    let config = WKWebViewConfiguration()
-    config.userContentController.addScriptMessageHandler(
-      Bridge(), contentWorld: .page, name: "werkstatt")
-    let web = WKWebView(frame: .zero, configuration: config)
-    web.navigationDelegate = self
-    let w = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 1180, height: 810),
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
-      backing: .buffered, defer: false)
-    w.title = "Pixelwerkstatt"
-    w.contentMinSize = NSSize(width: 954, height: 590)
-    w.isReleasedWhenClosed = false
-    w.contentView = web
-    window = w
-    w.center()
-    w.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
-    if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
-      web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+    .onChange(of: focus) { keys = [] }
+    .onChange(of: phase) { keys = [] }
+    .onChange(of: reduceMotion, initial: true) { _, reduced in
+      studio.reduceMotion = reduced
+      if reduced { studio.playing = false }
+    }
+    .onAppear {
+      studio.playing = !reduceMotion
+      focus = .stage
+    }
+    .task(id: ClockState(running: studio.playing && phase == .active, speed: studio.fps)) {
+      guard studio.playing, phase == .active else { return }
+      while !Task.isCancelled {
+        do { try await Task.sleep(for: .seconds(1.0 / Double(studio.fps))) } catch { return }
+        if studio.playing { studio.frame = (studio.frame + 1) % 8 }
+      }
+    }
+    .alert(
+      "Pixelwerkstatt",
+      isPresented: Binding(get: { studio.message != nil }, set: { if !$0 { studio.message = nil } })
+    ) {
+      Button("OK") {}
+    } message: {
+      Text(studio.message ?? "")
     }
   }
-  func webView(
-    _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-    decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
-  ) {
-    let page = Bundle.main.url(forResource: "index", withExtension: "html")
-    decisionHandler(navigationAction.request.url == page ? .allow : .cancel)
+  private struct ClockState: Equatable {
+    let running: Bool
+    let speed: Int
   }
-  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
-@main struct Pixelwerkstatt {
-  @MainActor static func main() {
-    let app = NSApplication.shared
-    let delegate = Delegate()
-    app.setActivationPolicy(.regular)
-    app.delegate = delegate
-    withExtendedLifetime(delegate) { app.run() }
+struct PixelImage: View {
+  let raster: CGImage?
+  var body: some View {
+    if let raster {
+      Image(decorative: raster, scale: 1).resizable().interpolation(.none).aspectRatio(
+        1, contentMode: .fit)
+    }
   }
 }

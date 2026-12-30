@@ -2,7 +2,7 @@
 
 Eine lokale Mac-App für animierte Spielfiguren. Beschreibe eine Figur auf Deutsch und probiere sie in acht Richtungen aus. Die Werkstatt erzeugt 32 × 32 Pixel große Einzelbilder und exportiert transparente PNG-Sprite-Sheets.
 
-![Laufanimationen in acht Richtungen](docs/richtungen.gif)
+![Die native Mac-Oberfläche mit der Beispielfigur Fino](docs/werkstatt.png)
 
 ## Start
 
@@ -15,18 +15,24 @@ Du brauchst einen Mac mit Apple Silicon, macOS 26 oder neuer und Xcode 26 mit de
 open build/Pixelwerkstatt.app
 ```
 
-Das Skript kompiliert Swift, kopiert die Weboberfläche und signiert die App lokal. Es lädt keine Pakete herunter. Du brauchst keinen API-Schlüssel. Wenn du nur `Sources/index.html` im Browser öffnest, kannst du die Beispielfigur bearbeiten und exportieren. Die KI und der gespeicherte Verlauf stehen in der Mac-App zur Verfügung.
+Das Skript kompiliert die SwiftUI-App, kopiert den Pixelrenderer und die Hintergründe und signiert die App lokal. Es lädt keine Pakete herunter. Du brauchst keinen API-Schlüssel. Wenn du nur `Sources/index.html` im Browser öffnest, kannst du die Beispielfigur bearbeiten und exportieren. Die KI und der gespeicherte Verlauf stehen in der Mac-App zur Verfügung.
 
 ## Deine erste Figur
 
 > Eine Katzenhexe mit schwarzem Fell, lila Robe, blauem Umhang und goldenem Zauberstab
 
-1. Klicke auf **Figur generieren** oder drücke **⌘ + Eingabe**. Erneutes Generieren ergibt eine Variante.
-2. Wähle **Laufen** oder **Stehen**. Mit dem Richtungskreuz, den Pfeiltasten oder WASD wechselst du die Blickrichtung. Halte zwei Tasten für Diagonalen.
-3. Klicke in der Bildleiste auf eine Pose und wähle **Zeichnen**. Der Stift verändert einzelne Pixel des ausgewählten Bildes. Änderungen an der Farbpalette gelten für die gesamte Figur.
-4. Wähle das Format oben rechts und klicke auf **PNG exportieren**.
+1. Klicke auf **Generieren** oder drücke **⌘ + Eingabe**. Erneutes Generieren ergibt eine Variante.
+2. Wähle **Laufen** oder **Stehen**. Klicke neben der Wiedergabe auf die aktuelle Richtung, um alle acht Ansichten zu sehen. Mit Fokus auf der Vorschau kannst du auch die Pfeiltasten oder WASD verwenden. Halte zwei Tasten für Diagonalen.
+3. Klicke in der Bildleiste auf eine Pose und wähle das Stiftsymbol in der Werkzeugleiste. Der Stift verändert einzelne Pixel des ausgewählten Bildes. Änderungen an der Farbpalette gelten für die gesamte Figur.
+4. Öffne oben rechts das Exportmenü und wähle das gewünschte PNG-Format.
 
-![Pixelwerkstatt mit der Beispielfigur Fino](docs/werkstatt.png)
+## Darstellung
+
+Die Seitenleiste und die schwebenden Bedienelemente nutzen das native Liquid Glass von macOS. Die Systemeinstellungen für reduzierte Transparenz und Bewegung werden berücksichtigt. Über das Fotosymbol wechselst du zwischen Bergsee, Abendrot und einem Transparenzraster. Die Ansicht beeinflusst nur die Vorschau.
+
+![Abendrot im dunklen Erscheinungsbild](docs/abendrot.png)
+
+![Laufanimationen in acht Richtungen](docs/richtungen.gif)
 
 ## Import ins Spiel
 
@@ -45,7 +51,9 @@ Die Reihenfolge der Richtungen von oben nach unten ist **S, SW, W, NW, N, NO, O,
 
 - `Sources/Design.swift` verwendet Apples Foundation Models für einen strukturierten Entwurf mit Figurentyp, Kleidung, Farben, Frisur und Ausrüstung.
 - `Sources/pixels.js` gleicht explizite Wünsche mit dem Entwurf ab, kombiniert Pixelformen und berechnet die Bewegungsphasen. Alle 128 Bilder basieren auf demselben Entwurf. Westliche Ansichten werden gespiegelt, wodurch Gegenstände die Seite wechseln können.
-- `Sources/studio.js` steuert Vorschau, Bildbearbeitung und Export. `Sources/App.swift` verbindet WebKit mit dem lokalen Modell, dem Verlauf und dem Speicherdialog.
+- `Sources/App.swift`, `Sources/Library.swift` und `Sources/Stage.swift` bilden die native SwiftUI-Oberfläche. `Sources/Studio.swift` steuert Bearbeitung, KI und den lokalen Verlauf.
+- `Sources/Renderer.swift` führt den gemeinsamen Pixelcode mit JavaScriptCore aus und schreibt die PNGs. Die Mac-App benötigt keine WebView.
+- `Sources/index.html` und `Sources/studio.js` bilden weiterhin die eigenständige Browser-Demo mit dem bisherigen Design.
 
 Die Werkstatt ist für zweibeinige Charaktere mit 18 Grundtypen und einer festen Auswahl an Ausrüstung ausgelegt. Unbekannte Formen und Gegenstände werden angenähert. Besonders gut funktionieren kurze Beschreibungen mit einem klaren Motiv und einem Gegenstand.
 
