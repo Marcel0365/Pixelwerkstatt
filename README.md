@@ -28,6 +28,10 @@ Das Skript kompiliert die SwiftUI-App, kopiert den Pixelrenderer und die Hinterg
 
 ## Darstellung
 
+Beim Start erscheint der Pixelfuchs für rund 1,2 Sekunden in der Vorschau. Ein Klick in die Vorschau überspringt die Animation. Mit der macOS-Option „Bewegung reduzieren“ öffnet sich die Werkstatt direkt ohne Pop-up.
+
+![Startanimation der Pixelwerkstatt](docs/start.gif)
+
 Die Seitenleiste und die schwebenden Bedienelemente nutzen das native Liquid Glass von macOS. Die Systemeinstellungen für reduzierte Transparenz und Bewegung werden berücksichtigt. Über das Fotosymbol wechselst du zwischen Bergsee, Abendrot und einem Transparenzraster. Die Ansicht beeinflusst nur die Vorschau.
 
 ![Abendrot im dunklen Erscheinungsbild](docs/abendrot.png)
