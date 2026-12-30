@@ -2,13 +2,19 @@ import AppKit
 import FoundationModels
 import SwiftUI
 
+// Literal SwiftUI labels use the same .strings tables automatically.
+func localized(_ key: String) -> String {
+  Bundle.main.localizedString(forKey: key, value: key, table: nil)
+}
+
 enum Direction: Int, CaseIterable {
   case south, southwest, west, northwest, north, northeast, east, southeast
   var title: String {
-    ["Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten", "Osten", "Südosten"][
-      rawValue]
+    localized(
+      ["Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten", "Osten", "Südosten"][
+        rawValue])
   }
-  var short: String { ["S", "SW", "W", "NW", "N", "NO", "O", "SO"][rawValue] }
+  var short: String { localized(["S", "SW", "W", "NW", "N", "NO", "O", "SO"][rawValue]) }
   var symbol: String {
     "arrow."
       + ["down", "down.left", "left", "up.left", "up", "up.right", "right", "down.right"][rawValue]
@@ -22,7 +28,7 @@ enum Scenery: String, CaseIterable {
 struct Point: Equatable { var x, y: Int }
 
 @MainActor @Observable final class Studio {
-  static let sample = "Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke"
+  static let sample = localized("Ein oranger Fuchs mit türkisfarbenem Schal und dunkelblauer Jacke")
   var prompt = Studio.sample
   var message: String?
   var busy = false
@@ -74,14 +80,16 @@ struct Point: Equatable { var x, y: Int }
         } catch {
           historySafe = false
           message =
-            "Der Verlauf konnte nicht gelesen werden. Bestehende Daten bleiben erhalten. Neue Entwürfe bleiben nur bis zum Schließen verfügbar."
+            localized(
+              "Der Verlauf konnte nicht gelesen werden. Bestehende Daten bleiben erhalten. Neue Entwürfe bleiben nur bis zum Schließen verfügbar."
+            )
         }
       }
       if gallery.isEmpty { gallery = [try renderer.figure(prompt: Self.sample)] }
       portraits = try gallery.map { try renderer.portrait($0) }
       select(0)
       showingLaunch = message == nil
-    } catch { message = "Die Zeichenfunktionen konnten nicht geladen werden." }
+    } catch { message = localized("Die Zeichenfunktionen konnten nicht geladen werden.") }
   }
   private func persist() {
     guard historySafe else { return }
@@ -89,7 +97,7 @@ struct Point: Equatable { var x, y: Int }
       try FileManager.default.createDirectory(
         at: history.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(gallery).write(to: history, options: .atomic)
-    } catch { message = "Der Verlauf konnte nicht gespeichert werden." }
+    } catch { message = localized("Der Verlauf konnte nicht gespeichert werden.") }
   }
   func select(_ i: Int) {
     showingLaunch = false
@@ -105,7 +113,7 @@ struct Point: Equatable { var x, y: Int }
       previous = nil
       undoSteps = []
       refresh()
-    } catch { message = "Die Figur konnte nicht geladen werden." }
+    } catch { message = localized("Die Figur konnte nicht geladen werden.") }
   }
 
   func generate() async {
@@ -132,7 +140,9 @@ struct Point: Equatable { var x, y: Int }
       persist()
     } catch {
       message =
-        "Die lokale KI konnte die Figur nicht erstellen. Prüfe Apple Intelligence oder versuche eine kürzere Beschreibung."
+        localized(
+          "Die lokale KI konnte die Figur nicht erstellen. Prüfe Apple Intelligence oder versuche eine kürzere Beschreibung."
+        )
     }
   }
   private func rows(_ m: Int, _ d: Int, _ i: Int) -> [String] {
@@ -263,14 +273,14 @@ struct Point: Equatable { var x, y: Int }
       panel.canCreateDirectories = true
       let suffix =
         switch format {
-        case .walk: "Laufen-\(figure?.speed[0] ?? 10)fps"
-        case .idle: "Stehen-\(figure?.speed[1] ?? 5)fps"
-        case .both: "Komplett"
+        case .walk: localized("Laufen") + "-\(figure?.speed[0] ?? 10)fps"
+        case .idle: localized("Stehen") + "-\(figure?.speed[1] ?? 5)fps"
+        case .both: localized("Komplett")
         case .direction: "\(direction.short)-\(fps)fps"
         case .single: "\(direction.short)-\(frame+1)"
         }
       panel.nameFieldStringValue = (figure?.d.name ?? "Pixel") + "-" + suffix + ".png"
       if panel.runModal() == .OK, let url = panel.url { try data.write(to: url, options: .atomic) }
-    } catch { message = "PNG konnte nicht gespeichert werden." }
+    } catch { message = localized("PNG konnte nicht gespeichert werden.") }
   }
 }

@@ -77,9 +77,11 @@ struct Hero: Codable {
 
 func design(_ prompt: String) async throws -> String {
   let session = LanguageModelSession(
-    instructions: """
-      Du gestaltest originelle Spielfiguren für ein Pixel-Rollenspiel. Übertrage die Beschreibung präzise in die vorgegebenen Merkmale. Farben immer dem richtigen Gegenstand zuordnen. Wähle fehlende Merkmale kreativ, stimmig und kontrastreich. Verwende die nächstliegende verfügbare Form für Sonderwünsche. Erzeuge nur das Design.
-      """)
+    instructions: Instructions {
+      localized(
+        "Du gestaltest originelle Spielfiguren für ein Pixel-Rollenspiel. Übertrage die Beschreibung präzise in die vorgegebenen Merkmale. Farben immer dem richtigen Gegenstand zuordnen. Wähle fehlende Merkmale kreativ, stimmig und kontrastreich. Verwende die nächstliegende verfügbare Form für Sonderwünsche. Erzeuge nur das Design."
+      )
+    })
   let result = try await session.respond(to: prompt, generating: Hero.self)
   return String(decoding: try JSONEncoder().encode(result.content), as: UTF8.self)
 }

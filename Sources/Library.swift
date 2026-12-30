@@ -6,11 +6,15 @@ struct Library: View {
   var focus: FocusState<Workbench.Focus?>.Binding
   let examples = [
     (
-      "Katzenhexe",
-      "Eine Katzenhexe mit schwarzem Fell, lila Robe, blauem Umhang und goldenem Zauberstab"
+      localized("Katzenhexe"),
+      localized(
+        "Eine Katzenhexe mit schwarzem Fell, lila Robe, blauem Umhang und goldenem Zauberstab")
     ),
-    ("Roboter", "Ein silberner Roboter mit rotem Schal und Schwert"),
-    ("Waldelfe", "Eine Waldelfe mit langen roten Haaren, grüner Tunika, gelbem Rucksack und Bogen"),
+    (localized("Roboter"), localized("Ein silberner Roboter mit rotem Schal und Schwert")),
+    (
+      localized("Waldelfe"),
+      localized("Eine Waldelfe mit langen roten Haaren, grüner Tunika, gelbem Rucksack und Bogen")
+    ),
   ]
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -51,7 +55,8 @@ struct Library: View {
             } else {
               Image(systemName: "sparkles")
             }
-            Text(studio.busy ? "Erstelle Figur …" : "Generieren").fontWeight(.semibold)
+            Text(studio.busy ? localized("Erstelle Figur …") : localized("Generieren")).fontWeight(
+              .semibold)
           }.frame(maxWidth: .infinity)
         }
         .keyboardShortcut(.return, modifiers: .command)
@@ -153,13 +158,13 @@ struct Palette: View {
                     }
                   }
                 }
-            }.buttonStyle(.plain).help(v).accessibilityLabel("Farbe \(v)")
+            }.buttonStyle(.plain).help(v).accessibilityLabel(localized("Farbe") + " " + v)
               .accessibilityAddTraits(studio.ink == k ? .isSelected : [])
           }
         }
       }
       Label(
-        studio.available ? "Lokale KI auf diesem Mac" : "KI nicht verfügbar",
+        studio.available ? localized("Lokale KI auf diesem Mac") : localized("KI nicht verfügbar"),
         systemImage: "desktopcomputer"
       )
       .font(.caption).foregroundStyle(.secondary).padding(.top, 5)

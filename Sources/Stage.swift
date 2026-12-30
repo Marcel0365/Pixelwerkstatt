@@ -90,12 +90,12 @@ struct Stage: View {
                     studio.step(studio.frame - 1)
                   }.help("Voriges Bild").frame(width: 27, height: 30)
                   Button(
-                    studio.playing ? "Pause" : "Abspielen",
+                    studio.playing ? localized("Pause") : localized("Abspielen"),
                     systemImage: studio.playing ? "pause.fill" : "play.fill",
                     action: studio.togglePlayback
                   )
                   .font(.title2).frame(width: 37, height: 38).contentShape(Circle())
-                  .help(studio.playing ? "Pause" : "Abspielen")
+                  .help(studio.playing ? localized("Pause") : localized("Abspielen"))
                   Button("Nächstes Bild", systemImage: "forward.frame.fill") {
                     studio.step(studio.frame + 1)
                   }.help("Nächstes Bild").frame(width: 27, height: 30)
@@ -216,7 +216,8 @@ struct Timeline: View {
     VStack(spacing: 13) {
       HStack(spacing: 10) {
         Text("Einzelbilder").font(.headline)
-        Text("\(studio.frame+1) von 8").monospacedDigit().foregroundStyle(.secondary)
+        Text(String(studio.frame + 1) + " " + localized("von") + " 8").monospacedDigit()
+          .foregroundStyle(.secondary)
         Spacer()
         Image(systemName: "speedometer").foregroundStyle(.secondary)
         Slider(
@@ -241,8 +242,9 @@ struct Timeline: View {
                 }
               }
               .contentShape(Rectangle())
-          }.buttonStyle(.plain).accessibilityLabel("Bild \(i+1)").accessibilityAddTraits(
-            studio.frame == i ? .isSelected : [])
+          }.buttonStyle(.plain).accessibilityLabel(localized("Bild") + " " + String(i + 1))
+            .accessibilityAddTraits(
+              studio.frame == i ? .isSelected : [])
         }
       }.frame(height: 86)
     }.padding(.horizontal, 24).padding(.vertical, 18).background(.background)

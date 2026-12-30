@@ -12,8 +12,10 @@ import SwiftUI
     .commands {
       SidebarCommands()
       CommandMenu("Animation") {
-        Button(studio.playing ? "Pause" : "Abspielen") { studio.togglePlayback() }
-          .keyboardShortcut("p", modifiers: [.command])
+        Button(studio.playing ? localized("Pause") : localized("Abspielen")) {
+          studio.togglePlayback()
+        }
+        .keyboardShortcut("p", modifiers: [.command])
         Button("Voriges Bild") { studio.step(studio.frame - 1) }.keyboardShortcut("[")
         Button("Nächstes Bild") { studio.step(studio.frame + 1) }.keyboardShortcut("]")
         Divider()
@@ -90,16 +92,18 @@ struct Workbench: View {
           Button("Rückgängig", systemImage: "arrow.uturn.backward", action: studio.undo)
             .disabled(!studio.canUndo).help("Letzte Pixel- oder Farbänderung rückgängig machen")
           Button(
-            studio.editing ? "Fertig" : "Zeichnen",
+            studio.editing ? localized("Fertig") : localized("Zeichnen"),
             systemImage: studio.editing ? "checkmark" : "pencil.tip"
           ) {
             studio.toggleEdit()
             if studio.editing { visibility = .all }
             focus = .stage
-          }.help(studio.editing ? "Zeichnen beenden" : "Einzelbild zeichnen")
+          }.help(studio.editing ? localized("Zeichnen beenden") : localized("Einzelbild zeichnen"))
           Menu("Hintergrund", systemImage: "photo.on.rectangle") {
             Picker("Hintergrund", selection: $studio.scene) {
-              ForEach(Scenery.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+              ForEach(Scenery.allCases, id: \.self) { item in
+                Text(localized(item.rawValue)).tag(item)
+              }
             }
           }.disabled(studio.editing).help("Hintergrund der Vorschau")
         }
@@ -108,7 +112,7 @@ struct Workbench: View {
           Menu {
             Section("PNG exportieren") {
               ForEach(Export.allCases, id: \.self) { kind in
-                Button("\(kind.rawValue) · \(kind.size)") { studio.save(kind) }
+                Button(localized(kind.rawValue) + " · " + kind.size) { studio.save(kind) }
               }
             }
           } label: {
