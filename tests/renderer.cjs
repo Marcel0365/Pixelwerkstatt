@@ -41,3 +41,15 @@ for (let i = 0; i < options.species.length; i++) {
   }
 }
 console.log('OK · ' + options.species.length + ' Figuren · 128 Bilder pro Figur');
+
+const englishFox = parse('An orange fox with a teal scarf and a navy jacket', {
+  skin: 'green', accent: 'yellow', clothing: 'white',
+}, 1);
+for (const key of ['species', 'skin', 'clothing', 'accent', 'accessory', 'outfit']) {
+  assert.equal(englishFox[key], prompt[key], key);
+}
+const witch = parse('A cat witch with black fur, a purple robe, a blue cape and a golden wand', {}, 1);
+assert.equal(witch.species, 'cat');
+assert.equal(witch.hat, 'wizard hat');
+assert.equal(witch.accessory, 'cape');
+assert.equal(witch.gearColor, 'gold');
